@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "version": "0.1.0",
+  "version": "0.1.100",
   "update_stable": "https://github.com/PaperPlaneOS/paperplane/releases/latest/download/paperplane.index",
   "update_beta": "https://paperplaneos.github.io/updates/beta.index",
   "update_files": "https://github.com/PaperPlaneOS/paperplane/releases/download/"
