@@ -2082,7 +2082,9 @@ def remove_label_long_name(path: str, label: str = FAT_LABEL) -> None:
 
     U-Boot's directory walk would otherwise report the label as a file called
     BOOT. That is harmless at source level, and a label with no long name is the
-    usual layout.
+    usual layout. An mformat that writes no long name (Debian 13's mtools 4.0.48)
+    leaves that layout already: the label first, an empty entry after it, and
+    nothing changes.
     """
     with open(path, "r+b") as fh:
         boot = fh.read(SECTOR)
@@ -2092,7 +2094,10 @@ def remove_label_long_name(path: str, label: str = FAT_LABEL) -> None:
         root = (reserved + fats * fat_sectors) * SECTOR
         fh.seek(root)
         first, second = fh.read(32), fh.read(32)
-        if first[11] != 0x0F or second[11] != 0x08 or second[:11] != label.ljust(11).encode():
+        name = label.ljust(11).encode()
+        if first[11] == 0x08 and first[:11] == name and second == bytes(32):
+            return
+        if first[11] != 0x0F or second[11] != 0x08 or second[:11] != name:
             raise BuildError("unexpected first entries in the new FAT root directory")
         fh.seek(root)
         fh.write(second + bytes(32))
