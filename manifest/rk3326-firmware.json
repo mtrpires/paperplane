@@ -35,6 +35,17 @@
       "whence": "Driver: rtl8xxxu; Info: rtl8188eu taken from Realtek driver version v5.2.2.4_25483.20171222; Version 28.0; Licence: Redistributable. See LICENCE.rtlwifi_firmware.txt (WHENCE lines 3657-3662)"
     },
     {
+      "name": "rtlwifi/rtl8192cufw_TMSC.bin",
+      "package": "linux-firmware",
+      "file": "rtlwifi/rtl8192cufw_TMSC.bin",
+      "image_path": "/lib/firmware/rtlwifi/rtl8192cufw_TMSC.bin",
+      "sha256": "c083f2db36ef33d0ffffc979aba1d40f55fa9dc38dce50f26e0108a21c080286",
+      "bytes": 16126,
+      "for": "This R36S's Edimax EW-7811Un (7392:7811, RTL8188CUS; rtlwifi rtl8192cu, TSMC chip)",
+      "licence": "LICENCE.rtlwifi_firmware.txt",
+      "whence": "Driver: rtl8192cu - Realtek 802.11n WLAN driver for RTL8192CU; Info: From Vendor's rtl8188C_8192C_usb_linux_v4.0.1_6911.20130308 driver (Rtl8192CUFwTSMCImgArray); Licence: Redistributable. See LICENCE.rtlwifi_firmware.txt (WHENCE lines 3400-3414)"
+    },
+    {
       "name": "rtlwifi/LICENCE.rtlwifi_firmware.txt",
       "package": "linux-firmware",
       "file": "LICENSES/LICENCE.rtlwifi_firmware.txt",

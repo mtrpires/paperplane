@@ -59,6 +59,14 @@
       "mirror_url": "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/a2dcb924f0897368b0b4f305cbf9808cdda90ce0/rtlwifi/rtl8188eufw.bin",
       "sha256": "2ff74315287529dec2e50eb57d6e0c97d2116f28ae166773ccdf93b6360000c4",
       "bytes": 15262
+    },
+    {
+      "path": "rtlwifi/rtl8192cufw_TMSC.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtlwifi/rtl8192cufw_TMSC.bin?id=a2dcb924f0897368b0b4f305cbf9808cdda90ce0",
+      "mirror_url": "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/a2dcb924f0897368b0b4f305cbf9808cdda90ce0/rtlwifi/rtl8192cufw_TMSC.bin",
+      "sha256": "c083f2db36ef33d0ffffc979aba1d40f55fa9dc38dce50f26e0108a21c080286",
+      "bytes": 16126,
+      "git_blob": "ec0a0d3e544af69e452f5d1054157b493ac847e3"
     }
   ]
 }

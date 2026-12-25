@@ -19,10 +19,62 @@
     ]
   },
   "wireless": {
-    "chip": "RTL8188EUS",
-    "usb_id": "0bda:8179",
+    "chip": "RTL8188CUS",
+    "usb_id": "7392:7811",
+    "driver": "rtl8192cu",
+    "modules": [
+      {
+        "name": "rfkill",
+        "path": "kernel/net/rfkill/rfkill.ko"
+      },
+      {
+        "name": "cfg80211",
+        "path": "kernel/net/wireless/cfg80211.ko"
+      },
+      {
+        "name": "libarc4",
+        "path": "kernel/lib/crypto/libarc4.ko"
+      },
+      {
+        "name": "mac80211",
+        "path": "kernel/net/mac80211/mac80211.ko"
+      },
+      {
+        "name": "usbcore",
+        "path": "kernel/drivers/usb/core/usbcore.ko"
+      },
+      {
+        "name": "udc_core",
+        "path": "kernel/drivers/usb/gadget/udc/udc-core.ko"
+      },
+      {
+        "name": "dwc2",
+        "path": "kernel/drivers/usb/dwc2/dwc2.ko"
+      },
+      {
+        "name": "rtlwifi",
+        "path": "kernel/drivers/net/wireless/realtek/rtlwifi/rtlwifi.ko"
+      },
+      {
+        "name": "rtl_usb",
+        "path": "kernel/drivers/net/wireless/realtek/rtlwifi/rtl_usb.ko"
+      },
+      {
+        "name": "rtl8192c_common",
+        "path": "kernel/drivers/net/wireless/realtek/rtlwifi/rtl8192c/rtl8192c-common.ko"
+      },
+      {
+        "name": "rtl8192cu",
+        "path": "kernel/drivers/net/wireless/realtek/rtlwifi/rtl8192cu/rtl8192cu.ko"
+      }
+    ],
+    "module_parameters": {
+      "usbcore": {
+        "autosuspend": -1
+      }
+    },
     "firmware_files": [
-      "rtlwifi/rtl8188eufw.bin"
+      "rtlwifi/rtl8192cufw_TMSC.bin"
     ]
   }
 }

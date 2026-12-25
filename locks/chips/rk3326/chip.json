@@ -67,7 +67,10 @@
   "wireless": {
    "modules": {
     "g7": {
-     "kernel/drivers/net/wireless/realtek/rtl8xxxu/rtl8xxxu.ko": "41184b6d78ca4a7fdd21b4e37f16f4ae7d7936c586300c2737fa452f5a2ebbfc",
+     "kernel/drivers/net/wireless/realtek/rtlwifi/rtl8192c/rtl8192c-common.ko": "9f6adf7ba4349f54a60e988f07ca26bf4aa686cc9203e53669a83d09285bff1e",
+     "kernel/drivers/net/wireless/realtek/rtlwifi/rtl8192cu/rtl8192cu.ko": "b7c47771aef6115f511b7a15705e329c0aa091b48b04fbca3ac7477567f0a304",
+     "kernel/drivers/net/wireless/realtek/rtlwifi/rtl_usb.ko": "3c98368f93d6956702bb024cb3802a2380d336f929fae3d9940b1f5c685ecc63",
+     "kernel/drivers/net/wireless/realtek/rtlwifi/rtlwifi.ko": "c7b93b778c7928d579f4a66644d1a4b0f32caf60429b6affbc3413360c3c401d",
      "kernel/drivers/usb/core/usbcore.ko": "dc7f87c750dbdaa97eb04ce957dd2774a57e715eb3df32cb70dd67323f44e363",
      "kernel/drivers/usb/dwc2/dwc2.ko": "42e5c2bc3c2c865779be71f4624e70950c932a74c80e129ddec57ad026def105",
      "kernel/drivers/usb/gadget/udc/udc-core.ko": "bc0e9e970455a9604002cfab367d266f86df66f4725667ea4a217990778ea346",
