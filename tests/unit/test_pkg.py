@@ -38,7 +38,10 @@ CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_lib
          "libretro-pokemini": "pokemini_libretro.so", "libretro-beetle-wswan": "mednafen_wswan_libretro.so",
          "libretro-potator": "potator_libretro.so",
          "libretro-parallel-n64": "parallel_n64_libretro.so", "libretro-flycastvl": "flycastvl_libretro.so",
-         "libretro-ppsspp": "ppsspp_libretro.so"}
+         "libretro-ppsspp": "ppsspp_libretro.so",
+         "libretro-mame2003-plus": "mame2003_plus_libretro.so", "libretro-fbneo-neogeo": "fbneo_neogeo_libretro.so"}
+# Local cores built and locked for rk3326 only (this fork's console).
+RK3326_ONLY = {"libretro-mame2003-plus", "libretro-fbneo-neogeo"}
 # PPSSPP's package also gives the files for RetroArch's system folder (packages/libretro/pins.json system_files);
 # standalone PPSSPP is a package of its own (packages/ppsspp-standalone/pins.json).
 PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.items()},
@@ -284,7 +287,7 @@ class FrontendPackages(unittest.TestCase):
             gl = name in ("retroarch", "libretro-parallel-n64", "libretro-flycastvl", "libretro-ppsspp", "ppsspp-standalone")
             self.assertEqual([d["as"] for d in recipe["build"].get("deps", [])],
                              ["mesa-install.tar.gz", "glvnd", "gl-build"] if gl else [], name)
-            for chip in CHIPS:
+            for chip in (["rk3326"] if name in RK3326_ONLY else CHIPS):
                 self.assertEqual(sorted(pkg.locks(f"{name}:{chip}")), sorted(outputs), f"{name}:{chip}")
         for name in list(CORES) + ["ppsspp-standalone"]:
             with open(os.path.join(ROOT, "packages", name, "build.sh")) as fh:

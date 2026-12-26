@@ -348,6 +348,22 @@
      "GLIBCXX": "GLIBCXX_3.4.32"
     }
    }
+  },
+  "libretro-mame2003-plus": {
+   "file": "mame2003_plus_libretro.so",
+   "rk3326": {
+    "package": "libretro-mame2003-plus",
+    "chip": "rk3326",
+    "output": "mame2003_plus_libretro.so"
+   }
+  },
+  "libretro-fbneo-neogeo": {
+   "file": "fbneo_neogeo_libretro.so",
+   "rk3326": {
+    "package": "libretro-fbneo-neogeo",
+    "chip": "rk3326",
+    "output": "fbneo_neogeo_libretro.so"
+   }
   }
  },
  "system_files": {

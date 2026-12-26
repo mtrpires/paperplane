@@ -163,6 +163,18 @@
      "sha256": "719c7d495141acfb3f1a2587ef695ff7c35a5cd2a58564a279e31ce5690e8952",
      "bytes": 20116976
     }
+   },
+   "libretro-mame2003-plus": {
+    "rk3326": {
+     "sha256": "af84db6434879f8389012e062c44fbb75c0e4f47d8beb2cc0f60a6f66dcb07df",
+     "bytes": 34621200
+    }
+   },
+   "libretro-fbneo-neogeo": {
+    "rk3326": {
+     "sha256": "41668c7b94062a70584b9af5a4dad7f0756318989e473df6c52ada789e01cbec",
+     "bytes": 10521648
+    }
    }
   },
   "system_files": {

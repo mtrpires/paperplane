@@ -1,0 +1,40 @@
+{
+  "comment": "FinalBurn Neo (Neo Geo subset), a libretro core of the custom menu (fbneo_neogeo_libretro.so): the pinned upstream source, built per chip by tools/pkg.py (libretro-fbneo-neogeo:rk3326, libretro-fbneo-neogeo:h700) into the build cache: build.sh with packages/libretro/core.sh in the glibc SDK, set retroarch, the chip's -mcpu the only difference. SOURCE_DATE_EPOCH: PCSX ReARMed's commit time, the same for every core. Expected outputs: packages/libretro/pins.json and its lock.",
+  "format": 1,
+  "name": "libretro-fbneo-neogeo",
+  "version": "a559778bdc45",
+  "licence": "FinalBurn Neo licence: non-commercial only (LICENSE.md)",
+  "source": {
+    "name": "fbneo",
+    "repo": "https://github.com/libretro/FBNeo",
+    "commit": "a559778bdc4566fe6fa6c27947a320200faf7778",
+    "file": "fbneo-a559778bdc4566fe6fa6c27947a320200faf7778.tar.gz",
+    "url": "https://codeload.github.com/libretro/FBNeo/tar.gz/a559778bdc4566fe6fa6c27947a320200faf7778",
+    "sha256": "7be409cbe4db22a36d32840c267d9db85f9d6466486be9c611b5032a62b38279",
+    "licence": "FinalBurn Neo licence: non-commercial only (LICENSE.md)"
+  },
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/libretro-fbneo-neogeo/build.sh",
+    "inputs": [
+      "packages/libretro/core.sh"
+    ],
+    "env": {
+      "SOURCE_DATE_EPOCH": "1793309867",
+      "TZ": "UTC",
+      "LC_ALL": "C"
+    },
+    "chips": {
+      "rk3326": {
+        "PP_CPU": "-mcpu=cortex-a35"
+      },
+      "h700": {
+        "PP_CPU": "-mcpu=cortex-a53"
+      }
+    },
+    "outputs": [
+      "fbneo_neogeo_libretro.so"
+    ]
+  }
+}
