@@ -120,6 +120,9 @@ $L/ppssh off; $L/ppssh on
 H2=$(sha256sum /mnt/games/PaperPlane/ssh/hostkey_ed25519)
 [ "$H1" = "$H2" ] && say "hostkey same"
 say "key $(DROPBEAR_PASSWORD= dbclient -y -T -i /tmp/k root@127.0.0.1 'echo key-ok' 2>/dev/null)"
+say "nopass $(dbclient -y -T root@127.0.0.1 'echo IN' 2>/dev/null)"
+rm -f /mnt/games/PaperPlane/ssh/authorized_keys
+$L/ppssh off; $L/ppssh on
 echo payload >/tmp/src.txt
 scp -S /usr/bin/dbclient /tmp/src.txt root@127.0.0.1:/tmp/dst.txt && say "scp-to $(cat /tmp/dst.txt)"
 scp -S /usr/bin/dbclient root@127.0.0.1:/tmp/src.txt /tmp/back.txt && say "scp-from $(cat /tmp/back.txt)"
@@ -186,6 +189,7 @@ class Server(unittest.TestCase):
 
     def test_key_login_and_host_key_kept(self):
         self.assertEqual(self.line("key"), "key key-ok")
+        self.assertEqual(self.line("nopass"), "nopass ")
         self.line("hostkey")
 
     def test_scp_both_ways_and_sftp(self):

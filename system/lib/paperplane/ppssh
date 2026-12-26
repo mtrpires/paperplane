@@ -8,9 +8,10 @@
 #                      every off, suspend and shutdown, and from shutdown.sh
 #   ppssh status       key=value lines, from files only: enabled=0|1, state=on|off|failed, pid=, error=
 #
-# Off by default and never on the boot path. Port 22 on every address. Login: root with the password in
-# /etc/shadow, or a key from GAMES/PaperPlane/ssh/authorized_keys, copied to the tmpfs home at each start (Dropbear
-# refuses a key file others can write, and FAT has no owners). The host key is kept on GAMES
+# Off by default and never on the boot path. Port 22 on every address. Login: root with a key from
+# GAMES/PaperPlane/ssh/authorized_keys (copied to the tmpfs home at each start; Dropbear refuses a key file others can
+# write, and FAT has no owners), with password login disabled (-s) whenever that file is non-empty; otherwise root with
+# the password in /etc/shadow. The host key is kept on GAMES
 # (PaperPlane/ssh/hostkey_ed25519), so it stays the same. Each start and stop is one line in run/paperplane/ssh.log.
 
 LIB=${PAPERPLANE_LIB:-/lib/paperplane}
@@ -182,7 +183,7 @@ ptys() {
 }
 
 cmd_start() {
-    local n t0
+    local n t0 nopass=
     mkdir -p "$R" 2>/dev/null
     server_pid
     [ -n "$PID" ] && return 0
@@ -193,9 +194,10 @@ cmd_start() {
     now_ms; t0=$NOW_MS
     host_key || { failed no_host_key; return 1; }
     copy_keys || slog "authorized_keys not copied"
+    [ -s "$HOME_DIR/.ssh/authorized_keys" ] && nopass=-s
     ptys || slog "devpts not mounted: no interactive terminal"
-    # -F: in the foreground of its own session, so $! is the server; -p: port 22, every address.
-    setsid "$DROPBEAR" -F -p "$PORT" -r "$HOSTKEY_USE" -P "$R/dropbear.pid" </dev/null >/dev/null 2>>"$ERR" &
+    # -F: in the foreground of its own session, so $! is the server; -p: port 22, every address; -s: keys only.
+    setsid "$DROPBEAR" -F $nopass -p "$PORT" -r "$HOSTKEY_USE" -P "$R/dropbear.pid" </dev/null >/dev/null 2>>"$ERR" &
     put "$R/pid" "$!"
     # Half a second for it to fail at the start (a bad host key, the port taken); until setsid has
     # exec'd it the name is setsid's, so this waits on the pid alone.
