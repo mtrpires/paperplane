@@ -7,32 +7,32 @@
    "files": [
     {
      "path": "usr/lib/aarch64-linux-gnu/libSDL2-2.0.so.0.3200.10",
-     "size": 1401712,
-     "sha256": "6e6013c255982f25d1fae1bcfb8f760dc9dc5213cd74491cd82e7271f91cb7e5",
+     "size": 1401728,
+     "sha256": "aca81b7bd764f5181a4df11d8408ecb60360a24bc369f879645ab68071fe48ff",
      "mode": "0o644"
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/libSDL2_image-2.0.so.0.800.8",
      "size": 199184,
-     "sha256": "2fc9d8149872dc5bcde1e0bb7e4aad54573cb3545fd9942760191e9877e58737",
+     "sha256": "c2e5d9fde5b5c52059268ce89c8d7441bd1b19a3eef99f6e7b8c463234671567",
      "mode": "0o644"
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/libSDL2_mixer-2.0.so.0.800.1",
      "size": 265936,
-     "sha256": "3476fbbaa13d5a63938989cb91ca44911bec050702eaf498a2d069d512994167",
+     "sha256": "14712a162926b8175ce2f4555dfe6bd9e34fdb1a47d07b3370fd0c389b4cf9d3",
      "mode": "0o644"
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/libSDL2_ttf-2.0.so.0.2400.0",
      "size": 788912,
-     "sha256": "7e5f881f5b9d331752d397bda35f7acf30ec9de253b2acb1c022e0bb3c6289cc",
+     "sha256": "15d7c0cb6cc271a090f8b22bfbcd68881e29a8ec62560696208c50cf40143511",
      "mode": "0o644"
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/ports/libudev.so.1",
      "size": 67928,
-     "sha256": "6b6d2e913967c46e7aba763c1610af60667217495245f3fcfe6ef1c4e7a897fc",
+     "sha256": "ebce8d1a148864fa62d64ca4c5de87a662d643365a5f26a652c16dd9b8043d91",
      "mode": "0o644"
     },
     {
@@ -3048,7 +3048,7 @@
      "target": "libSDL2_ttf-2.0.so.0.2400.0"
     }
    ],
-   "bytes": 12386611
+   "bytes": 12386627
   }
  }
 }

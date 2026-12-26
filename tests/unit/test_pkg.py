@@ -40,8 +40,9 @@ CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_lib
          "libretro-parallel-n64": "parallel_n64_libretro.so", "libretro-flycastvl": "flycastvl_libretro.so",
          "libretro-ppsspp": "ppsspp_libretro.so",
          "libretro-mame2003-plus": "mame2003_plus_libretro.so", "libretro-fbneo-neogeo": "fbneo_neogeo_libretro.so"}
-# Local cores built and locked for rk3326 only (this fork's console).
-RK3326_ONLY = {"libretro-mame2003-plus", "libretro-fbneo-neogeo"}
+# Local cores and tools built and locked for rk3326 only (this fork's console).
+RK3326_ONLY = {"libretro-mame2003-plus", "libretro-fbneo-neogeo", "vulkan-tools"}
+RK3326_TOOLS = {"vulkan-tools": ["vulkaninfo", "vkcube"]}
 # PPSSPP's package also gives the files for RetroArch's system folder (packages/libretro/pins.json system_files);
 # standalone PPSSPP is a package of its own (packages/ppsspp-standalone/pins.json).
 PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.items()},
@@ -56,7 +57,9 @@ def load(rel):
 
 class Recipes(unittest.TestCase):
     def test_the_packages_with_a_build(self):
-        self.assertEqual(sorted(pkg.packages()), sorted(list(BUILT) + [f"{n}:{c}" for n in PER_CHIP for c in CHIPS]))
+        self.assertEqual(sorted(pkg.packages()), sorted(
+            list(BUILT) + [f"{n}:{c}" for n in PER_CHIP for c in CHIPS]
+            + [f"{n}:rk3326" for n in RK3326_TOOLS]))
         for name, outputs in list(BUILT.items()) + [(f"{n}:h700", o) for n, o in PER_CHIP.items()]:
             recipe = pkg.load(name)
             name = name.split(":")[0]
@@ -78,7 +81,8 @@ class Recipes(unittest.TestCase):
         for p in pins:
             if p["chip"]:
                 self.assertIn(p["chip"], CHIPS, p["where"])
-                self.assertIn(p["output"], PER_CHIP[p["package"]], p["where"])
+                allowed = RK3326_TOOLS.get(p["package"], PER_CHIP.get(p["package"], []))
+                self.assertIn(p["output"], allowed, p["where"])
                 continue
             self.assertIn(p["package"], BUILT, p["where"])
             self.assertIn(p["output"], BUILT[p["package"]], p["where"])

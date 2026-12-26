@@ -60,6 +60,13 @@
       "origin": {
         "by": "ours"
       }
+    },
+    {
+      "file": "0010-kmsdrm-cursor-on-motion.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
     }
   ]
 }

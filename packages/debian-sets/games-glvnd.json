@@ -242,6 +242,60 @@
         "sha256": "37920f219f60efa2fde5d003c51be0608b2159cc74c5eb6d70d630907db2d9a3"
       },
       "taken_bytes": 198840
+    },
+    {
+      "name": "libvulkan1",
+      "version": "1.4.309.0-1",
+      "architecture": "arm64",
+      "suite": "trixie",
+      "why": "Vulkan ICD loader (libvulkan.so.1) for PanVK, RetroArch, PPSSPP standalone and vulkan-tools.",
+      "take": [
+        "usr/lib/aarch64-linux-gnu/libvulkan.so.*"
+      ],
+      "leave_out": [
+        {
+          "glob": "usr/share/doc/*",
+          "reason": "documentation"
+        }
+      ],
+      "url": "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/v/vulkan-loader/libvulkan1_1.4.309.0-1_arm64.deb",
+      "sha256": "f5f576d8b9e5703702a9f3254c8c5d130bef17da9db4aecd46ba86cec7a08930",
+      "size": 126808,
+      "source": "vulkan-loader",
+      "index_check": {
+        "signed_index": "SHA256, Size and Filename equal the pin",
+        "other_versions_in_index": []
+      },
+      "files": [
+        {
+          "path": "usr/lib/aarch64-linux-gnu/libvulkan.so.1",
+          "link": "libvulkan.so.1.4.309"
+        },
+        {
+          "path": "usr/lib/aarch64-linux-gnu/libvulkan.so.1.4.309",
+          "size": 592496,
+          "sha256": "22b6ce3145007566e3e47ce1f379135ba9b83e734cba2edc2d0c3e1b28ffeea7",
+          "mode": "0o644"
+        }
+      ],
+      "left_out": [
+        {
+          "path": "usr/share/doc/libvulkan1/changelog.Debian.gz",
+          "reason": "documentation",
+          "size": 2435
+        },
+        {
+          "path": "usr/share/doc/libvulkan1/copyright",
+          "reason": "documentation",
+          "size": 1964
+        }
+      ],
+      "copyright": {
+        "from": "usr/share/doc/libvulkan1/copyright",
+        "size": 1964,
+        "sha256": "c579213e28f67944a7e407816b8a8e1d2d2406b3d820e420aa923807c450dc07"
+      },
+      "taken_bytes": 592496
     }
   ],
   "index": {
@@ -262,10 +316,10 @@
   },
   "tree": {
     "path": "work/h700-glvnd/root",
-    "files": 3,
-    "links": 3,
-    "bytes": 1907752,
-    "listing_sha256": "cc4fddc54f627a548e7462a1d9692dd9d83bd3335eba6704e455a04bfb35408d"
+    "files": 4,
+    "links": 4,
+    "bytes": 2500248,
+    "listing_sha256": "0bff9951ee1a8e8d03cc63b4929f73a2faa81a7493aaf208c33ee13fe8dfd42a"
   },
   "second_run": {
     "path": "work/h700-glvnd/rebuild",

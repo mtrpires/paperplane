@@ -58,7 +58,7 @@ print(s["name"], s["version"], s["url"], s["sha256"], s.get("file", s["url"].rsp
 done
 src_dir() { local name version _rest; read -r name version _rest <<< "${SOURCES[$1]}"; echo "$name-$version"; }
 SOURCE_DATE_EPOCH=1794441600
-CPU_FLAGS="-O2 -mcpu=cortex-a53"
+CPU_FLAGS="-O2 -mcpu=cortex-a35"
 # The Ports-only library folder (image/ports.py PORTS_ONLY_LIB_DIR): not on the loader's default path.
 PORTS_ONLY_LIB_DIR=usr/lib/aarch64-linux-gnu/ports
 

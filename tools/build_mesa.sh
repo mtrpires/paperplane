@@ -52,7 +52,7 @@ SIG_KEY="$(recipe source.signature.key_fingerprint)"
 BASE_IMAGE="$(python3 -I "$ROOT/tools/sdk.py" get glibc base_image)"
 SNAPSHOT="$(python3 -I "$ROOT/tools/sdk.py" get glibc snapshot)"
 SOURCE_DATE_EPOCH=1794441600
-CPU_FLAGS="-O2 -mcpu=cortex-a53"
+CPU_FLAGS="-O2 -mcpu=cortex-a35"
 
 SRC_DIR="$ROOT/work/src/mesa-$MESA_VERSION"
 TARBALL="$SRC_DIR/mesa-$MESA_VERSION.tar.xz"
@@ -121,7 +121,7 @@ TARGET_OPTS=(
   --prefix=/usr --libdir=lib/aarch64-linux-gnu --buildtype=plain -Db_ndebug=true
   --wrap-mode=nodownload
   "-Dc_args=$CPU_FLAGS" "-Dcpp_args=$CPU_FLAGS"
-  -Dgallium-drivers=panfrost -Dvulkan-drivers= -Dplatforms=
+  -Dgallium-drivers=panfrost -Dvulkan-drivers=panfrost -Dplatforms=
   -Degl=enabled -Dgbm=enabled -Dgles2=enabled -Dgles1=enabled -Dopengl=true
   -Dglx=disabled -Dglvnd=enabled
   -Dllvm=disabled -Dmesa-clc=system -Dprecomp-compiler=system -Dspirv-tools=disabled
@@ -458,11 +458,11 @@ data = {
                 "total_bytes": sum(f["size"] for f in installed),
                 "elf": elf},
     "runtime": {
-        "label": "From Mesa 26.2.4's source and strings of the built files; nothing run on the device",
+        "label": "From Mesa 26.3.3's source and strings of the built files; nothing run on the device",
         "gbm_backend": "libgbm.so.1 dlopens dri_gbm.so from $GBM_BACKENDS_PATH (colon list), else from the "
                        "compiled-in /usr/lib/aarch64-linux-gnu/gbm (src/gbm/main/backend.c); $GBM_BACKEND "
                        "names another backend; the env vars are ignored for setuid programs",
-        "egl_and_gles": "glvnd: libEGL_mesa.so.0 links libgallium-26.2.4.so directly (DT_NEEDED); "
+        "egl_and_gles": "glvnd: libEGL_mesa.so.0 links libgallium-26.3.3.so directly (DT_NEEDED); "
                         "glvnd's libEGL.so.1 (Debian's, the games set) finds it by share/glvnd/egl_vendor.d/50_mesa.json; "
                         "GLES 1/2/3 and desktop GL reach libgallium through glvnd's libGLdispatch.so.0; "
                         "no *_dri.so files are built or looked for",

@@ -370,6 +370,444 @@
         "sha256": "37920f219f60efa2fde5d003c51be0608b2159cc74c5eb6d70d630907db2d9a3"
       },
       "taken_bytes": 11131
+    },
+    {
+      "name": "libvulkan-dev",
+      "version": "1.4.309.0-1",
+      "architecture": "arm64",
+      "suite": "trixie",
+      "why": "Vulkan headers, vulkan.pc and libvulkan.so link for building RetroArch, PPSSPP standalone and vulkan-tools.",
+      "take": [
+        "usr/include/vulkan/*",
+        "usr/include/vk_video/*",
+        "usr/lib/aarch64-linux-gnu/libvulkan.so",
+        "usr/lib/aarch64-linux-gnu/pkgconfig/vulkan.pc",
+        "usr/lib/aarch64-linux-gnu/cmake/*",
+        "usr/share/cmake/*"
+      ],
+      "leave_out": [
+        {
+          "glob": "usr/share/doc/*",
+          "reason": "documentation"
+        },
+        {
+          "glob": "usr/share/vulkan/*",
+          "reason": "registry XML / validation metadata not needed to link"
+        }
+      ],
+      "url": "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/v/vulkan-loader/libvulkan-dev_1.4.309.0-1_arm64.deb",
+      "sha256": "3244f0422d3c5cf14f5d13bc48a0cae7786d94ea0ceff22414c094388666e70d",
+      "size": 1556352,
+      "source": "vulkan-loader",
+      "index_check": {
+        "signed_index": "SHA256, Size and Filename equal the pin",
+        "other_versions_in_index": []
+      },
+      "files": [
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_av1std.h",
+          "size": 16670,
+          "sha256": "76c408eb8dce6e1f068594eb3239e75a05e3395f2ce10fef512599bd916fe879",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_av1std_decode.h",
+          "size": 4250,
+          "sha256": "2b912389d39d6627ee8af01e052e9557d213b27c0b79a0e25f5366cfe1942f1a",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_av1std_encode.h",
+          "size": 5979,
+          "sha256": "93ad363de123988cd7b27acc7930f7f93497bc2e5d74f8420ee8ba18e8746e0a",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_h264std.h",
+          "size": 13853,
+          "sha256": "05859b58e094a8dcc88cb3766a1fcbfd62bcaab20c93d2c3e5cec853628f277c",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_h264std_decode.h",
+          "size": 2722,
+          "sha256": "d2be01f84f773644a24b7634f49e63ff8c6f0e807119b1bf609176585031f93a",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_h264std_encode.h",
+          "size": 6878,
+          "sha256": "c68a1fa4ebadd1b50992a61fb93310a6686d5ea932b91b850d3ad9bc8dec488e",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_h265std.h",
+          "size": 23416,
+          "sha256": "a5d0b2e7b47843db610d2769c7b0202c90cd7db82108b60fb2631d1c7976a395",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_h265std_decode.h",
+          "size": 2428,
+          "sha256": "944646ced5bf9f49b79144c18369f0b932900c375fd81c262a3c30e9c60de8c6",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codec_h265std_encode.h",
+          "size": 7462,
+          "sha256": "aa8c75beac0962abf752a5ec741a42b1a108ee28fb6b3abcdc995e57e20c6c14",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vk_video/vulkan_video_codecs_common.h",
+          "size": 660,
+          "sha256": "7afc98e84d3bea72e40a65161463abbd4be2ff1e1853eca3f8c331afb7329a8b",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vk_icd.h",
+          "size": 8164,
+          "sha256": "6c80200a7fcc4c7da3170ef9dc674eab142c92767bfc9733c98649bce78aecb9",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vk_layer.h",
+          "size": 7073,
+          "sha256": "861cd0ea24c7d81b935e5726520d184dbbc00e571f9089e17a723ccbbc1944e2",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vk_platform.h",
+          "size": 2828,
+          "sha256": "2fa47dd60cd94eb6fd8d7615953878f5664eb57fdff3b1b9b856c1d8f1496737",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan.cppm",
+          "size": 368941,
+          "sha256": "1c8bda9beeb969d47f5f5d3cc34ae458a4b74759e282c534d7624f2dd9ea4a33",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan.h",
+          "size": 1555,
+          "sha256": "c3c0635de74ae3dd38268d6a4cb767b36e07135e68fa6f64b777e2d4d2db7d1a",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan.hpp",
+          "size": 957493,
+          "sha256": "57bc65721f21b7c4f796e6878fdd912913e856c2f9a8e2e573c7f78018a74c7b",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_android.h",
+          "size": 6201,
+          "sha256": "298808a42c18f61a43d9c74beb91815c52f1808b41e4881c0a448f32ff6aa5cc",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_beta.h",
+          "size": 11221,
+          "sha256": "0f8da462cdd475a2010b47051b665d43e203c7930b1e1c7f771b641568e083bc",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_core.h",
+          "size": 1120632,
+          "sha256": "39f358bb99f7be5206524d119de4a5b5ab5c515c329c2857ff395d37e6387b4c",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_directfb.h",
+          "size": 1866,
+          "sha256": "f80f5bccc82a1f5b940b4363273312f42e889cfe2050c90335ec8e0e5244d184",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_enums.hpp",
+          "size": 591596,
+          "sha256": "57d7a4afdbc89bf8827af2b0677c4232aa8e4e29d48f8fbb2f8797d8d823498e",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_extension_inspection.hpp",
+          "size": 137653,
+          "sha256": "a4cb272db388bbe12dd90529fb1c8899ce48f6cec0fa6aafff0e42794ce3cfd3",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_format_traits.hpp",
+          "size": 307234,
+          "sha256": "cbad36afe7cd4c6dd943c23b322619ee26e3b207920b0561b3cc5d35680c2198",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_fuchsia.h",
+          "size": 12470,
+          "sha256": "a1a8d10ae6cc15c43369feb941dceb1a06fa04e72a64431893d79456b20329da",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_funcs.hpp",
+          "size": 2173864,
+          "sha256": "6f333e1d31eb845fc3cca9a93e7af8be7058e4267995c24f746008ac0d2b0451",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_ggp.h",
+          "size": 1896,
+          "sha256": "1cba2eb3fdb9c5c5b7843509d3c3905bc501d496d94af65cdd1676a245656e23",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_handles.hpp",
+          "size": 1443381,
+          "sha256": "04783e908a910f8b589b4bb9ff27fe768f264c0cc68f2d8e04a904e7804f5925",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_hash.hpp",
+          "size": 905747,
+          "sha256": "8fccf0e87b11de35c11436a5f11d3cfbb28f12afde6567aba3ada649ce810572",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_hpp_macros.hpp",
+          "size": 10405,
+          "sha256": "d00e24b5853ae67f57ba4e5f21732d2cda8f64a407f93390a6a1f68c503bdea6",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_ios.h",
+          "size": 1309,
+          "sha256": "5913e5cec5c5117ae4ac94d7d3356f49dd9dffdb0fc1341c0bff61fdc7ceaafa",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_macos.h",
+          "size": 1341,
+          "sha256": "ad4434d698904eea0da0415c5915074291e1bb97dea112e7695ccd7ee3fc443c",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_metal.h",
+          "size": 7894,
+          "sha256": "008e5f4073715d637d3c167dfea7c47639f9a17c773b109f2e630894cf3e8c2d",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_raii.hpp",
+          "size": 1727597,
+          "sha256": "54dfe102b170564d86e2423f09327bb1377d86a9df27349c1a312b102a1b8bfa",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_screen.h",
+          "size": 4064,
+          "sha256": "35da80553e4e5ec2cac98436f65517403e05aab9cb6524055ab140c776dc4234",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_shared.hpp",
+          "size": 36621,
+          "sha256": "0d5ac991efe5a43fc749531c34730c1e76744d4fcb77832ec783ceaf9f67d984",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_static_assertions.hpp",
+          "size": 761273,
+          "sha256": "d493679043db55d0512a7961c76ec0ecb66554056674baf3c529adea74d30ad2",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_structs.hpp",
+          "size": 6413736,
+          "sha256": "464956220f044b5413c35a5c04813ffeb8c4950063848f9c09af394050be0d3f",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_to_string.hpp",
+          "size": 497900,
+          "sha256": "da23d4f965347c2563ab579fa8e620803760d27a7f7697a37a0fc2e0100e92eb",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_vi.h",
+          "size": 1282,
+          "sha256": "7b21d547b031645f99bdc4d8551bc20a14f0b500b1c35f92a9557b0a0245f443",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_video.hpp",
+          "size": 218140,
+          "sha256": "9f277e58dd09e2d478a13f0aeedd9de93ebe96c16ac3efdfe8c683a12afea236",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_wayland.h",
+          "size": 1866,
+          "sha256": "7b28a129b92c86aec3b59dd0a095f6bcefb2ee343bcd88a16387af896d0d569d",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_win32.h",
+          "size": 15112,
+          "sha256": "09dd68b959c58d2a0ef55aecf82ece844a1a38c46f016a01b968f1485ae5cbf8",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_xcb.h",
+          "size": 1880,
+          "sha256": "5068dcfe130f2c83e8e9aae94c1df17ad29c538b7e4e7c9dbb25b9714ef1c65c",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_xlib.h",
+          "size": 1861,
+          "sha256": "e65c2e3f27fe9a35f4367eb90bafff93acada40693f3b427e93c1ae0058bdff6",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/include/vulkan/vulkan_xlib_xrandr.h",
+          "size": 1411,
+          "sha256": "c7a2acf2ee68fb1b2622a97f608f37f540e840893e42f7cc4c81d9619fb4758c",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/lib/aarch64-linux-gnu/cmake/VulkanLoader/VulkanLoaderConfig-release.cmake",
+          "size": 864,
+          "sha256": "45bd2fcd7fdd6eb70b8abe46a224982ad8d669b9a00ad477f47b38b601c4d895",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/lib/aarch64-linux-gnu/cmake/VulkanLoader/VulkanLoaderConfig.cmake",
+          "size": 3704,
+          "sha256": "54717cd538ce4a9d84c4bb4c4429ac07ec840cd10e40af23ee1cb7ec70d59b0d",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/lib/aarch64-linux-gnu/cmake/VulkanLoader/VulkanLoaderConfigVersion.cmake",
+          "size": 2768,
+          "sha256": "ac1332576e4bddd4a33580e10e7aa52cda3888686d00aa680af7027163b2714f",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/lib/aarch64-linux-gnu/libvulkan.so",
+          "link": "libvulkan.so.1"
+        },
+        {
+          "path": "usr/lib/aarch64-linux-gnu/pkgconfig/vulkan.pc",
+          "size": 223,
+          "sha256": "752f5e89cee1c1c9339a1fc9a790537448686e0afc4880861930c13a0471689e",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/share/cmake/VulkanHeaders/VulkanHeadersConfig.cmake",
+          "size": 4129,
+          "sha256": "a9dcde7dbc47870f4209a94eeff059928fa68e3c51a906a6f249241635d02ccc",
+          "mode": "0o644"
+        },
+        {
+          "path": "usr/share/cmake/VulkanHeaders/VulkanHeadersConfigVersion.cmake",
+          "size": 2309,
+          "sha256": "26fc782a9282a734e8cd29f87ea84a020e507c7dd36f5add419ad8642d002617",
+          "mode": "0o644"
+        }
+      ],
+      "left_out": [
+        {
+          "path": "usr/share/doc/libvulkan-dev/changelog.Debian.gz",
+          "reason": "documentation",
+          "size": 2435
+        },
+        {
+          "path": "usr/share/doc/libvulkan-dev/copyright",
+          "reason": "documentation",
+          "size": 1964
+        },
+        {
+          "path": "usr/share/vulkan/registry/apiconventions.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 560
+        },
+        {
+          "path": "usr/share/vulkan/registry/base_generator.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 40557
+        },
+        {
+          "path": "usr/share/vulkan/registry/cgenerator.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 23634
+        },
+        {
+          "path": "usr/share/vulkan/registry/generator.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 55702
+        },
+        {
+          "path": "usr/share/vulkan/registry/parse_dependency.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 13028
+        },
+        {
+          "path": "usr/share/vulkan/registry/profiles/VP_KHR_roadmap.json",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 16998
+        },
+        {
+          "path": "usr/share/vulkan/registry/reg.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 86996
+        },
+        {
+          "path": "usr/share/vulkan/registry/spec_tools/conventions.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 17758
+        },
+        {
+          "path": "usr/share/vulkan/registry/spec_tools/util.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 2143
+        },
+        {
+          "path": "usr/share/vulkan/registry/stripAPI.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 1701
+        },
+        {
+          "path": "usr/share/vulkan/registry/validusage.json",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 10389570
+        },
+        {
+          "path": "usr/share/vulkan/registry/video.xml",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 178766
+        },
+        {
+          "path": "usr/share/vulkan/registry/vk.xml",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 2782134
+        },
+        {
+          "path": "usr/share/vulkan/registry/vkconventions.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 11446
+        },
+        {
+          "path": "usr/share/vulkan/registry/vulkan_object.py",
+          "reason": "registry XML / validation metadata not needed to link",
+          "size": 13170
+        }
+      ],
+      "copyright": {
+        "from": "usr/share/doc/libvulkan-dev/copyright",
+        "size": 1964,
+        "sha256": "c579213e28f67944a7e407816b8a8e1d2d2406b3d820e420aa923807c450dc07"
+      },
+      "taken_bytes": 17861822
     }
   ],
   "index": {
@@ -390,10 +828,10 @@
   },
   "tree": {
     "path": "work/gl-build-debs/root",
-    "files": 14,
-    "links": 2,
-    "bytes": 708665,
-    "listing_sha256": "43bb79df60dfef912a60532a2a7027e06fe5bf6c4a04e134932ea0092ff341e4"
+    "files": 65,
+    "links": 3,
+    "bytes": 18570487,
+    "listing_sha256": "fdbb76bb68612d06e266dd51e4d90ff9234d3f69213af10ac819b31ccad05500"
   },
   "second_run": {
     "path": "work/gl-build-debs/rebuild",

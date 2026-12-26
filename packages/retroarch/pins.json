@@ -5,7 +5,7 @@
    "package": "retroarch",
    "chip": "rk3326",
    "output": "retroarch",
-   "build_id": "cc6b822279ef2aeb2c7324b1e00ca1f75937285a",
+   "build_id": "f01fc447e82ff0efceaec3c9b9d2f3c3819767bb",
    "needed": [
     "libasound.so.2",
     "libgbm.so.1",

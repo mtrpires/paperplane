@@ -1,0 +1,16 @@
+{
+ "outputs": {
+  "rk3326": {
+   "vulkaninfo": {
+    "package": "vulkan-tools",
+    "chip": "rk3326",
+    "output": "vulkaninfo"
+   },
+   "vkcube": {
+    "package": "vulkan-tools",
+    "chip": "rk3326",
+    "output": "vkcube"
+   }
+  }
+ }
+}

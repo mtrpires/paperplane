@@ -1,0 +1,19 @@
+{
+ "format": 1,
+ "of": "packages/vulkan-tools/pins.json",
+ "comment": "The expected outputs of packages/vulkan-tools/pins.json's builds (tools/locks.py).",
+ "locked": {
+  "outputs": {
+   "rk3326": {
+    "vulkaninfo": {
+     "sha256": "a42f569885c864adc8c3d4ef1eeebb09da5754bb4ac2da9083068f12e0ddcdfa",
+     "bytes": 920336
+    },
+    "vkcube": {
+     "sha256": "5b75e6455bced715c7ecb4a3b82c9c7a9c6ac55c4270ba587817866560ce62ba",
+     "bytes": 330040
+    }
+   }
+  }
+ }
+}

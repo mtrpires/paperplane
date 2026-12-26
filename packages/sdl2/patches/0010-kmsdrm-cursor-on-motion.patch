@@ -1,0 +1,271 @@
+Origin: ours (PaperPlane).
+KMSDRM: hide hardware cursor during ports until Mouse Mode is enabled
+
+When SDL_KMSDRM_CURSOR_ON_MOTION=1 is set (exported only to ports), keep the
+DRM hardware cursor hidden until SDL_KMSDRM_CURSOR_STATE_FILE (default
+/run/paperplane/port-mouse) begins with '1'. Clear the cursor BO to all-zero
+transparent pixels before detaching so Rockchip VOP cannot retain a ghost
+cursor, warp to screen center on 0->1 transition, and clear again on exit.
+
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.h
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.h
+@@ -121,6 +121,11 @@
+ 
+     SDL_bool default_cursor_init;
+ 
++    /* PaperPlane: SDL_KMSDRM_CURSOR_ON_MOTION=1 hides the KMSDRM cursor unless
++       the port-mouse state file says '1'. -1: unknown, 0: hidden, 1: shown. */
++    int pp_cursor_state;
++    Uint32 pp_cursor_poll_ticks;
++
+     /* PaperPlane: SDL_KMSDRM_SCALE_FROM=WxH (KMSDRM_AddDisplay). Programs see the display at
+        W x H: mode, original_mode, fullscreen_mode and the one mode listed are that size (the
+        connector's timing otherwise), and each frame is scaled to scan_mode, the mode the CRTC
+--- a/src/video/kmsdrm/SDL_kmsdrmmouse.h
++++ b/src/video/kmsdrm/SDL_kmsdrmmouse.h
+@@ -49,6 +49,8 @@
+ extern void KMSDRM_CreateCursorBO(SDL_VideoDisplay *display);
+ extern void KMSDRM_DestroyCursorBO(_THIS, SDL_VideoDisplay *display);
+ extern void KMSDRM_InitCursor(void);
++extern void KMSDRM_SyncCursorVisibility(SDL_VideoDisplay *display, SDL_bool force);
++extern void KMSDRM_HideCursorClean(SDL_VideoDisplay *display);
+ 
+ #endif /* SDL_KMSDRM_mouse_h_ */
+ 
+--- a/src/video/kmsdrm/SDL_kmsdrmmouse.c
++++ b/src/video/kmsdrm/SDL_kmsdrmmouse.c
+@@ -32,8 +32,42 @@
+ 
+ #include "../SDL_pixels_c.h"
+ #include "SDL_hints.h"
++#include "SDL_timer.h"
++#include <fcntl.h>
++#include <unistd.h>
+ 
+ static SDL_Cursor *KMSDRM_CreateDefaultCursor(void);
++
++/* PaperPlane: keep the KMSDRM hardware cursor hidden during ports until
++   pp-portmouse enables Mouse Mode (state file starts with '1'). */
++static SDL_bool KMSDRM_CursorOnMotion(void)
++{
++    static int enabled = -1;
++    if (enabled < 0) {
++        const char *v = SDL_getenv("SDL_KMSDRM_CURSOR_ON_MOTION");
++        enabled = (v && SDL_strcmp(v, "1") == 0) ? 1 : 0;
++    }
++    return enabled ? SDL_TRUE : SDL_FALSE;
++}
++
++static int KMSDRM_ReadMouseModeState(void)
++{
++    const char *path = SDL_getenv("SDL_KMSDRM_CURSOR_STATE_FILE");
++    char ch = '0';
++    int fd;
++    if (!path || !path[0]) {
++        path = "/run/paperplane/port-mouse";
++    }
++    fd = open(path, O_RDONLY | O_CLOEXEC);
++    if (fd < 0) {
++        return 0;
++    }
++    if (read(fd, &ch, 1) != 1) {
++        ch = '0';
++    }
++    close(fd);
++    return (ch == '1') ? 1 : 0;
++}
+ static SDL_Cursor *KMSDRM_CreateCursor(SDL_Surface *surface, int hot_x, int hot_y);
+ static int KMSDRM_ShowCursor(SDL_Cursor *cursor);
+ static void KMSDRM_MoveCursor(SDL_Cursor *cursor);
+@@ -98,6 +132,12 @@
+ {
+     SDL_DisplayData *dispdata = (SDL_DisplayData *)display->driverdata;
+ 
++    /* PaperPlane: never leave a visible cursor plane behind on exit. */
++    if (KMSDRM_CursorOnMotion()) {
++        KMSDRM_HideCursorClean(display);
++        dispdata->pp_cursor_state = 0;
++    }
++
+     /* Destroy the curso GBM BO. */
+     if (dispdata->cursor_bo) {
+         KMSDRM_gbm_bo_destroy(dispdata->cursor_bo);
+@@ -146,6 +186,11 @@
+     }
+ 
+     dispdata->cursor_bo_drm_fd = viddata->drm_fd;
++    dispdata->pp_cursor_state = -1;
++    dispdata->pp_cursor_poll_ticks = 0;
++    if (KMSDRM_CursorOnMotion()) {
++        KMSDRM_SyncCursorVisibility(display, SDL_TRUE);
++    }
+ }
+ 
+ /* Remove a cursor buffer from a display's DRM cursor BO. */
+@@ -166,7 +211,38 @@
+     return ret;
+ }
+ 
+-/* Dump a cursor buffer to a display's DRM cursor BO.  */
++/* PaperPlane: clear the cursor BO to transparent pixels before detaching it,
++   so display controllers that retain cursor shadow registers show nothing. */
++void KMSDRM_HideCursorClean(SDL_VideoDisplay *display)
++{
++    SDL_DisplayData *dispdata;
++    SDL_VideoDevice *video_device;
++    SDL_VideoData *viddata;
++
++    if (!display || !display->driverdata) {
++        return;
++    }
++    dispdata = (SDL_DisplayData *)display->driverdata;
++    video_device = SDL_GetVideoDevice();
++    if (!video_device || !video_device->driverdata || !dispdata->crtc) {
++        return;
++    }
++    viddata = (SDL_VideoData *)video_device->driverdata;
++
++    if (dispdata->cursor_bo) {
++        size_t bo_stride = KMSDRM_gbm_bo_get_stride(dispdata->cursor_bo);
++        size_t bufsize = bo_stride * dispdata->cursor_h;
++        uint8_t *zero = (uint8_t *)SDL_calloc(1, bufsize);
++        if (zero) {
++            uint32_t bo_handle = KMSDRM_gbm_bo_get_handle(dispdata->cursor_bo).u32;
++            (void)KMSDRM_gbm_bo_write(dispdata->cursor_bo, zero, bufsize);
++            (void)KMSDRM_drmModeSetCursor(viddata->drm_fd, dispdata->crtc->crtc_id,
++                                          bo_handle, dispdata->cursor_w, dispdata->cursor_h);
++            SDL_free(zero);
++        }
++    }
++    (void)KMSDRM_drmModeSetCursor(viddata->drm_fd, dispdata->crtc->crtc_id, 0, 0, 0);
++}
+ static int KMSDRM_DumpCursorToBO(SDL_VideoDisplay *display, SDL_Cursor *cursor)
+ {
+     SDL_DisplayData *dispdata = (SDL_DisplayData *)display->driverdata;
+@@ -406,13 +482,30 @@
+         if (display) {
+ 
+             if (cursor) {
++                if (KMSDRM_CursorOnMotion()) {
++                    SDL_DisplayData *dispdata = (SDL_DisplayData *)display->driverdata;
++                    int active = KMSDRM_ReadMouseModeState();
++                    dispdata->pp_cursor_state = active;
++                    dispdata->pp_cursor_poll_ticks = SDL_GetTicks();
++                    if (!active) {
++                        KMSDRM_HideCursorClean(display);
++                        return 0;
++                    }
++                }
+                 /* Dump the cursor to the display DRM cursor BO so it becomes visible
+                    on that display. */
+                 ret = KMSDRM_DumpCursorToBO(display, cursor);
+ 
+             } else {
+                 /* Hide the cursor on that display. */
+-                ret = KMSDRM_RemoveCursorFromBO(display);
++                if (KMSDRM_CursorOnMotion()) {
++                    SDL_DisplayData *dispdata = (SDL_DisplayData *)display->driverdata;
++                    dispdata->pp_cursor_state = 0;
++                    KMSDRM_HideCursorClean(display);
++                    ret = 0;
++                } else {
++                    ret = KMSDRM_RemoveCursorFromBO(display);
++                }
+             }
+         }
+     }
+@@ -496,6 +589,52 @@
+     /* TODO: ? */
+ }
+ 
++/* PaperPlane: poll Mouse Mode state file and show/hide the DRM cursor on
++   transitions (0->1 centers the cursor immediately; 1->0 hides cleanly). */
++void KMSDRM_SyncCursorVisibility(SDL_VideoDisplay *display, SDL_bool force)
++{
++    SDL_DisplayData *dispdata;
++    SDL_Mouse *mouse;
++    Uint32 now;
++    int active, prev;
++
++    if (!KMSDRM_CursorOnMotion() || !display || !display->driverdata) {
++        return;
++    }
++    dispdata = (SDL_DisplayData *)display->driverdata;
++    now = SDL_GetTicks();
++    if (!force && dispdata->pp_cursor_state >= 0 &&
++        (Uint32)(now - dispdata->pp_cursor_poll_ticks) < 80) {
++        return;
++    }
++    dispdata->pp_cursor_poll_ticks = now;
++    active = KMSDRM_ReadMouseModeState();
++    prev = dispdata->pp_cursor_state;
++    if (!force && active == prev) {
++        return;
++    }
++    dispdata->pp_cursor_state = active;
++
++    if (!active) {
++        KMSDRM_HideCursorClean(display);
++        return;
++    }
++
++    mouse = SDL_GetMouse();
++    if (mouse && mouse->focus && dispdata->cursor_bo) {
++        SDL_Cursor *cur = mouse->cur_cursor ? mouse->cur_cursor : mouse->def_cursor;
++        int w = mouse->focus->w > 0 ? mouse->focus->w : (int)dispdata->mode.hdisplay;
++        int h = mouse->focus->h > 0 ? mouse->focus->h : (int)dispdata->mode.vdisplay;
++        if (prev != 1 && w > 0 && h > 0) {
++            SDL_SendMouseMotion(mouse->focus, mouse->mouseID, 0, w / 2, h / 2);
++        }
++        if (cur) {
++            (void)KMSDRM_DumpCursorToBO(display, cur);
++            KMSDRM_MoveCursor(cur);
++        }
++    }
++}
++
+ /* This is called when a mouse motion event occurs */
+ static void KMSDRM_MoveCursor(SDL_Cursor *cursor)
+ {
+@@ -513,6 +652,21 @@
+             SDL_SetError("Cursor not initialized properly.");
+             return;
+         }
++        if (KMSDRM_CursorOnMotion()) {
++            int active = KMSDRM_ReadMouseModeState();
++            if (active != dispdata->pp_cursor_state) {
++                dispdata->pp_cursor_state = active;
++                dispdata->pp_cursor_poll_ticks = SDL_GetTicks();
++                if (!active) {
++                    KMSDRM_HideCursorClean(SDL_GetDisplayForWindow(window));
++                    return;
++                }
++                (void)KMSDRM_DumpCursorToBO(SDL_GetDisplayForWindow(window),
++                                            mouse->cur_cursor ? mouse->cur_cursor : mouse->def_cursor);
++            } else if (!active) {
++                return;
++            }
++        }
+ 
+         if (dispdata->turn && mouse->cur_cursor->driverdata) {
+             int x = mouse->x, y = mouse->y;
+--- a/src/video/kmsdrm/SDL_kmsdrmopengles.c
++++ b/src/video/kmsdrm/SDL_kmsdrmopengles.c
+@@ -27,6 +27,7 @@
+ #include "SDL_timer.h"
+ 
+ #include "SDL_kmsdrmvideo.h"
++#include "SDL_kmsdrmmouse.h"
+ #include "SDL_kmsdrmopengles.h"
+ #include "SDL_kmsdrmdyn.h"
+ #include <errno.h>
+@@ -793,6 +794,9 @@
+ 
+     windata->bo = windata->next_bo;
+ 
++    /* PaperPlane: sync port-mouse cursor visibility (throttled to 80 ms). */
++    KMSDRM_SyncCursorVisibility(SDL_GetDisplayForWindow(window), SDL_FALSE);
++
+     /* PaperPlane: the frame log when asked for (above; NULL without it). */
+     st = windata->stats < 0 ? NULL : windata->stats > 0 ? (KMSDRM_Stats *)windata->stats_data
+                             : KMSDRM_GLES_Stats(windata);

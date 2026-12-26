@@ -245,11 +245,13 @@
       "manifest": "packages/mesa/pins.json",
       "default_dir": "work/mesa-build/h700/install",
       "device_files": [
-        "usr/lib/aarch64-linux-gnu/libgallium-26.2.4.so",
+        "usr/lib/aarch64-linux-gnu/libgallium-26.3.3.so",
         "usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0.0.0",
         "usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0",
         "usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so",
-        "usr/share/glvnd/egl_vendor.d/50_mesa.json"
+        "usr/lib/aarch64-linux-gnu/libvulkan_panfrost.so",
+        "usr/share/glvnd/egl_vendor.d/50_mesa.json",
+        "usr/share/vulkan/icd.d/panfrost_icd.aarch64.json"
       ],
       "why": "Run-time files only; Mesa is built with glvnd, whose libEGL.so.1 finds libEGL_mesa.so.0 by usr/share/glvnd/egl_vendor.d/50_mesa.json."
     },
@@ -276,6 +278,24 @@
             ],
             "why": "The DDR rate driver (DFI first: px30_dmc defers without it), loaded by the menu after a launch is let go."
           }
+        }
+      }
+    },
+    "vulkan_tools": {
+      "package": "vulkan-tools",
+      "chip": "rk3326",
+      "outputs": [
+        "vulkaninfo",
+        "vkcube"
+      ],
+      "files": {
+        "vulkaninfo": {
+          "sha256": "a42f569885c864adc8c3d4ef1eeebb09da5754bb4ac2da9083068f12e0ddcdfa",
+          "bytes": 920336
+        },
+        "vkcube": {
+          "sha256": "5b75e6455bced715c7ecb4a3b82c9c7a9c6ac55c4270ba587817866560ce62ba",
+          "bytes": 330040
         }
       }
     }

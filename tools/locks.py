@@ -65,6 +65,7 @@ SPEC = {
     "manifest/portlibs-build.json": [("install",)],
     "packages/retroarch/pins.json": [("outputs", "*", "sha256"), ("outputs", "*", "bytes")],
     "packages/ppsspp-standalone/pins.json": [("outputs", "*", "sha256"), ("outputs", "*", "bytes")],
+    "packages/vulkan-tools/pins.json": [("outputs", "*", "*", "sha256"), ("outputs", "*", "*", "bytes")],
     "packages/libretro/pins.json": [("cores", "*", "*", "sha256"), ("cores", "*", "*", "bytes"),
                                     ("system_files", "*", "*", "sha256"), ("system_files", "*", "*", "bytes")],
 }

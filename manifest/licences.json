@@ -337,35 +337,35 @@
   {
    "section": "Games",
    "name": "Mesa",
-   "version": "26.2.4",
+   "version": "26.3.3",
    "licence": "MIT and others",
    "url": "https://mesa3d.org",
    "where": "/usr/lib/aarch64-linux-gnu",
    "texts": [
     {
-     "archive": "mesa-26.2.4.tar.xz",
-     "archive_sha256": "bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9",
-     "path": "mesa-26.2.4/docs/license.rst"
+     "archive": "mesa-26.3.3.tar.xz",
+     "archive_sha256": "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025",
+     "path": "mesa-26.3.3/docs/license.rst"
     },
     {
-     "archive": "mesa-26.2.4.tar.xz",
-     "archive_sha256": "bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9",
-     "path": "mesa-26.2.4/licenses/MIT"
+     "archive": "mesa-26.3.3.tar.xz",
+     "archive_sha256": "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025",
+     "path": "mesa-26.3.3/licenses/MIT"
     },
     {
-     "archive": "mesa-26.2.4.tar.xz",
-     "archive_sha256": "bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9",
-     "path": "mesa-26.2.4/licenses/SGI-B-2.0"
+     "archive": "mesa-26.3.3.tar.xz",
+     "archive_sha256": "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025",
+     "path": "mesa-26.3.3/licenses/SGI-B-2.0"
     },
     {
-     "archive": "mesa-26.2.4.tar.xz",
-     "archive_sha256": "bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9",
-     "path": "mesa-26.2.4/licenses/BSL-1.0"
+     "archive": "mesa-26.3.3.tar.xz",
+     "archive_sha256": "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025",
+     "path": "mesa-26.3.3/licenses/BSL-1.0"
     },
     {
-     "archive": "mesa-26.2.4.tar.xz",
-     "archive_sha256": "bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9",
-     "path": "mesa-26.2.4/licenses/Apache-2.0"
+     "archive": "mesa-26.3.3.tar.xz",
+     "archive_sha256": "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025",
+     "path": "mesa-26.3.3/licenses/Apache-2.0"
     }
    ]
   },
@@ -965,6 +965,21 @@
      "archive": "fbneo-a559778bdc4566fe6fa6c27947a320200faf7778.tar.gz",
      "archive_sha256": "7be409cbe4db22a36d32840c267d9db85f9d6466486be9c611b5032a62b38279",
      "path": "FBNeo-a559778bdc4566fe6fa6c27947a320200faf7778/LICENSE.md"
+    }
+   ]
+  },
+  {
+   "section": "System and graphics",
+   "name": "Vulkan-Tools",
+   "version": "1.4.309.0",
+   "licence": "Apache-2.0",
+   "url": "https://github.com/KhronosGroup/Vulkan-Tools",
+   "where": "/usr/bin",
+   "texts": [
+    {
+     "archive": "Vulkan-Tools-vulkan-sdk-1.4.309.0.tar.gz",
+     "archive_sha256": "d854ff4324b519ff4a1cf5d9e9c333e5244ea7870fad6eadd73efd7b04aedcb0",
+     "path": "Vulkan-Tools-vulkan-sdk-1.4.309.0/LICENSE.txt"
     }
    ]
   }

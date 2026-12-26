@@ -1,0 +1,129 @@
+Origin: ours (PaperPlane).
+PaperPlane: PanVK opens the platform DRM primary node (KMS) for VK_KHR_display on split render/display SoCs.
+
+Against Mesa 26.3.3 (src/panfrost/vulkan/panvk_physical_device.h and panvk_wsi.c);
+applied by tools/build_mesa.sh from the source root (-p1), exactly: no offset, no fuzz.
+Uses the Panfrost render device fd for DRM syncobjs via wsi_device_setup_syncobj_fd().
+
+diff -ruN a/src/panfrost/vulkan/panvk_physical_device.h b/src/panfrost/vulkan/panvk_physical_device.h
+--- a/src/panfrost/vulkan/panvk_physical_device.h
++++ b/src/panfrost/vulkan/panvk_physical_device.h
+@@ -83,6 +83,8 @@
+    const struct vk_sync_type *sync_types[3];
+ 
+    struct wsi_device wsi_device;
++   int display_fd;
++   bool has_display_fd;
+ 
+    uint64_t compute_core_mask;
+    uint64_t fragment_core_mask;
+diff -ruN a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
+--- a/src/panfrost/vulkan/panvk_wsi.c
++++ b/src/panfrost/vulkan/panvk_wsi.c
+@@ -9,12 +9,17 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <fcntl.h>
++#include <unistd.h>
++#include <xf86drmMode.h>
++
+ #include "panvk_wsi.h"
+ #include "panvk_instance.h"
+ #include "panvk_physical_device.h"
+ 
+ #include "vk_util.h"
+ #include "wsi_common.h"
++#include "wsi_common_display.h"
+ 
+ static VKAPI_PTR PFN_vkVoidFunction
+ panvk_wsi_proc_addr(VkPhysicalDevice physicalDevice, const char *pName)
+@@ -40,20 +45,75 @@
+    return match;
+ }
+ 
++#ifdef VK_USE_PLATFORM_DISPLAY_KHR
++static int
++panvk_open_display_fd(void)
++{
++   drmDevicePtr devices[16];
++   int count = drmGetDevices2(0, devices, ARRAY_SIZE(devices));
++   int found = -1;
++
++   for (int i = 0; i < count && found < 0; i++) {
++      if (devices[i]->bustype != DRM_BUS_PLATFORM)
++         continue;
++      if (!(devices[i]->available_nodes & (1 << DRM_NODE_PRIMARY)))
++         continue;
++
++      const char *path = devices[i]->nodes[DRM_NODE_PRIMARY];
++      int fd = open(path, O_RDWR | O_CLOEXEC);
++      if (fd < 0)
++         continue;
++
++      drmModeResPtr res = drmModeGetResources(fd);
++      if (res && res->count_connectors > 0) {
++         drmModeFreeResources(res);
++         found = fd;
++      } else {
++         if (res)
++            drmModeFreeResources(res);
++         close(fd);
++      }
++   }
++
++   if (count > 0)
++      drmFreeDevices(devices, count);
++
++   return found;
++}
++#endif
++
+ VkResult
+ panvk_wsi_init(struct panvk_physical_device *physical_device)
+ {
+    struct panvk_instance *instance =
+       to_panvk_instance(physical_device->vk.instance);
++   int display_fd = -1;
+    VkResult result;
+ 
++#ifdef VK_USE_PLATFORM_DISPLAY_KHR
++   display_fd = panvk_open_display_fd();
++#endif
++
+    result = wsi_device_init(&physical_device->wsi_device,
+                             panvk_physical_device_to_handle(physical_device),
+-                            panvk_wsi_proc_addr, &instance->vk.alloc, -1,
++                            panvk_wsi_proc_addr, &instance->vk.alloc, display_fd,
+                             &instance->drirc.options,
+                             &(struct wsi_device_options){.sw_device = false});
+-   if (result != VK_SUCCESS)
++   if (result != VK_SUCCESS) {
++      if (display_fd >= 0)
++         close(display_fd);
+       return result;
++   }
++
++   if (display_fd >= 0) {
++      physical_device->display_fd = display_fd;
++      physical_device->has_display_fd = true;
++#ifdef VK_USE_PLATFORM_DISPLAY_KHR
++      if (physical_device->kmod.dev && physical_device->kmod.dev->fd >= 0)
++         wsi_device_setup_syncobj_fd(&physical_device->wsi_device,
++                                      physical_device->kmod.dev->fd);
++#endif
++   }
+ 
+    physical_device->wsi_device.supports_modifiers = true;
+    physical_device->wsi_device.can_present_on_device =
+@@ -72,4 +132,10 @@
+ 
+    physical_device->vk.wsi_device = NULL;
+    wsi_device_finish(&physical_device->wsi_device, &instance->vk.alloc);
++
++   if (physical_device->has_display_fd) {
++      close(physical_device->display_fd);
++      physical_device->display_fd = -1;
++      physical_device->has_display_fd = false;
++   }
+ }

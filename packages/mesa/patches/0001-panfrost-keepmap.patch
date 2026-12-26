@@ -1,36 +1,18 @@
 Origin: ours (PaperPlane).
 PaperPlane: Panfrost keeps the CPU mapping of buffers in its buffer cache ("keepmap").
 
-Against Mesa 26.2.4 (src/gallium/drivers/panfrost/pan_bo.c and pan_bo.h); applied by
-tools/build_mesa.sh from the source root (-p1), exactly: no offset, no fuzz.
-
-What: a buffer object (BO) going back into Panfrost's BO cache keeps its CPU mapping (in
-kept_cpu) instead of being unmapped, and panfrost_bo_mmap() hands that mapping back on reuse;
-panfrost_bo_free() unmaps it. Such BOs are never marked DONTNEED (evictable), so the kernel never
-purges a BO that is still mapped; they leave the cache through the stale-BO eviction (a few
-seconds unused) or evict_all, as before. Not with PAN_MESA_DEBUG=nocache or overflow, nor for
-shared (exported/imported) BOs.
-
-Why: Mesa 26.2.4 munmaps every BO it caches (pan_bo.c, panfrost_bo_unreference -> munmap,
-panfrost_bo_cache_put -> madvise DONTNEED) and maps it again on reuse, so each page of a reused BO
-takes a fresh page fault: hundreds of faults and milliseconds of kernel time per frame on
-RetroArch's GL thread in Flycast VL and ParaLLEl N64. Upstream kept
-cached BOs mapped once (794c239a, MR 5124) and reverted it (a61532e4, MR 5355) over the kernel
-purging BOs that were still mapped; never marking a mapped BO DONTNEED avoids that path. Cost:
-cached, mapped BOs cannot be reclaimed by the kernel's shrinker until they leave the cache (at most
-a few seconds unused).
-
-Origin: this project (PaperPlane), 2026. Licence: MIT, as the files it changes.
+Rebased against Mesa 26.3.3 (src/gallium/drivers/panfrost/pan_bo.c and pan_bo.h);
+applied by tools/build_mesa.sh from the source root (-p1), exactly: no offset, no fuzz.
 
 diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost/pan_bo.c
 --- a/src/gallium/drivers/panfrost/pan_bo.c
 +++ b/src/gallium/drivers/panfrost/pan_bo.c
-@@ -102,11 +102,30 @@
+@@ -120,11 +120,30 @@
     return NULL;
  }
  
 +/* Unmap both the live CPU mapping and the one a cached BO kept, if any. */
- static void
++static void
 +panfrost_bo_drop_cpu_maps(struct panfrost_bo *bo)
 +{
 +   void *maps[] = {(void *)(uintptr_t)bo->ptr.cpu, bo->kept_cpu};
@@ -46,7 +28,7 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost
 +   bo->kept_cpu = NULL;
 +}
 +
-+static void
+ static void
  panfrost_bo_free(struct panfrost_bo *bo)
  {
     PAN_TRACE_FUNC(PAN_TRACE_GL_BO);
@@ -56,7 +38,7 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost
     struct pan_kmod_bo *kmod_bo = bo->kmod_bo;
     struct pan_kmod_vm *vm = bo->dev->kmod.vm;
     uint64_t gpu_va = bo->ptr.gpu;
-@@ -217,7 +236,9 @@
+@@ -204,7 +223,9 @@
        list_del(&entry->bucket_link);
        list_del(&entry->lru_link);
  
@@ -67,7 +49,7 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost
           panfrost_bo_free(entry);
           continue;
        }
-@@ -272,7 +293,12 @@
+@@ -259,7 +280,12 @@
     struct list_head *bucket = pan_bucket(dev, MAX2(panfrost_bo_size(bo), 4096));
     struct timespec time;
  
@@ -81,7 +63,7 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost
  
     /* Add us to the bucket */
     list_addtail(&bo->bucket_link, bucket);
-@@ -325,6 +351,13 @@
+@@ -312,6 +338,13 @@
     if (bo->ptr.cpu)
        return 0;
  
@@ -95,7 +77,7 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost
     bo->ptr.cpu =
        pan_kmod_bo_mmap(bo->kmod_bo, PROT_READ | PROT_WRITE, MAP_SHARED, NULL);
     if (bo->ptr.cpu == MAP_FAILED) {
-@@ -456,8 +489,24 @@
+@@ -444,8 +477,24 @@
      * the slot has been returned already.
      */
     if (bo->dev && p_atomic_read(&bo->refcnt) == 0) {
@@ -125,7 +107,7 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.c b/src/gallium/drivers/panfrost
 diff -ruN a/src/gallium/drivers/panfrost/pan_bo.h b/src/gallium/drivers/panfrost/pan_bo.h
 --- a/src/gallium/drivers/panfrost/pan_bo.h
 +++ b/src/gallium/drivers/panfrost/pan_bo.h
-@@ -83,6 +83,11 @@
+@@ -63,6 +63,11 @@
     /* Mapping for the entire object (all levels) */
     struct pan_ptr ptr;
  
@@ -136,4 +118,4 @@ diff -ruN a/src/gallium/drivers/panfrost/pan_bo.h b/src/gallium/drivers/panfrost
 +
     uint32_t flags;
  
-    /* Combination of PAN_BO_ACCESS_{READ,WRITE} flags encoding pending
+    /* Sequence number that gets incremented every time a BO is allocated.

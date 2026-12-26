@@ -1,0 +1,18 @@
+Origin: ours (PaperPlane).
+PaperPlane: fall back to WINDOWSYSTEM_DISPLAY (VK_KHR_display) on KMSDRM when no X11/Wayland/Metal window exists.
+
+--- a/SDL/SDLUtil.cpp
++++ b/SDL/SDLUtil.cpp
+@@ -59,6 +59,12 @@
+ 	}
+ #endif
+ #endif  // VK_USE_PLATFORM_METAL_EXT
++#if defined(VK_USE_PLATFORM_DISPLAY_KHR)
++	desc->winsys = WINDOWSYSTEM_DISPLAY;
++	desc->data1 = nullptr;
++	desc->data2 = nullptr;
++	return true;
++#endif
+ 	if (errorMessage) {
+ 		*errorMessage = "Unable to determine Vulkan window system from SDL3 window properties";
+ 	}

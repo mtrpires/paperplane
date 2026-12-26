@@ -22,7 +22,7 @@ J=${JOBS:-$(nproc)}
 tar -xzf /deps/mesa-install.tar.gz -C /
 for t in /deps/glvnd /deps/gl-build; do cp -a "$t/usr/." /usr/; done
 ldconfig
-for f in /usr/include/EGL/egl.h /usr/include/GLES2/gl2.h /usr/include/gbm.h; do
+for f in /usr/include/EGL/egl.h /usr/include/GLES2/gl2.h /usr/include/gbm.h /usr/include/vulkan/vulkan.h; do
   [ -f "$f" ] || { echo "no $f: the build needs glvnd's trees (deps glvnd, gl-build)"; exit 1; }
 done
 

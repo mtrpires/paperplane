@@ -73,8 +73,9 @@ GAMES_INTERPRETER = "/lib/ld-linux-aarch64.so.1"
 GAMES_LIB_DIR = "usr/lib/aarch64-linux-gnu"
 # glvnd's EGL vendor folder: Mesa's 50_mesa.json, which glvnd's libEGL.so.1 reads to find libEGL_mesa.so.0.
 GLVND_VENDOR_DIR = "usr/share/glvnd/egl_vendor.d"
+VULKAN_ICD_DIR = "usr/share/vulkan/icd.d"
 GAMES_OWNED_PREFIXES = (GAMES_LIB_DIR + "/", "usr/share/alsa/", "lib/modules/", "lib/aarch64-linux-gnu/",
-                        GLVND_VENDOR_DIR + "/")
+                        GLVND_VENDOR_DIR + "/", VULKAN_ICD_DIR + "/")
 GAMES_OWNED_FILES = ("lib/ld-linux-aarch64.so.1", "usr/lib/ld-linux-aarch64.so.1")
 MODULES_ROOT = "lib/modules"
 MODULES_DEP = "modules.dep"
@@ -298,6 +299,17 @@ def load_games_mesa(mesa_dir: str, games: dict) -> dict:
                 raise BuildError(f"mesa: {path} is not a glvnd EGL vendor file")
             if "/" in library or f"{GAMES_LIB_DIR}/{library}" not in [l for l in links] + list(files):
                 raise BuildError(f"mesa: {path} names {library!r}, which is not a library of {rel}")
+            out[path] = {"data": tree[path]["data"], "mode": 0o644}
+            continue
+        if path.startswith(VULKAN_ICD_DIR + "/") and path.endswith(".json") and path.count("/") == 4:
+            try:
+                vendor = json.loads(tree[path]["data"])
+                library = vendor["ICD"]["library_path"]
+            except (ValueError, KeyError, TypeError):
+                raise BuildError(f"mesa: {path} is not a Vulkan ICD file")
+            lib_rel = library.lstrip("/") if library.startswith("/") else f"{GAMES_LIB_DIR}/{library}"
+            if lib_rel not in [l for l in links] + list(files):
+                raise BuildError(f"mesa: {path} names {library!r} ({lib_rel}), which is not a library of {rel}")
             out[path] = {"data": tree[path]["data"], "mode": 0o644}
             continue
         if not path.startswith(GAMES_LIB_DIR + "/"):

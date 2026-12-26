@@ -670,11 +670,11 @@ class BuiltImage(unittest.TestCase):
         self.assertEqual(mbr[440:444], bytes.fromhex(self.manifest["build_id"][3:])[:4])
 
     def test_partition_layout_is_every_devices(self):
-        """common.LAYOUT (SYSTEM-A and SYSTEM-B 1 GiB, the root's file system 512 MiB, GAMES' start after SYSTEM-B),
+        """common.LAYOUT (SYSTEM-A and SYSTEM-B 1 GiB, the root's file system 768 MiB, GAMES' start after SYSTEM-B),
         passed as data, checked."""
         self.assertIs(h700.LAYOUT, v4.LAYOUT)
         self.assertEqual(h700.LAYOUT.fields(), {"P1_START": 32768, "P1_SECTORS": 524288, "P2_START": 557056,
-                                                "P2_SECTORS": 2097152, "P2_FS_SECTORS": 1048576,
+                                                "P2_SECTORS": 2097152, "P2_FS_SECTORS": 1572864,
                                                 "P4_START": 2654208, "P4_SECTORS": 2097152, "P3_START": 4751360,
                                                 "P1_TYPE": 0x0B, "P2_TYPE": 0x83, "P4_TYPE": 0x83})
         self.assertEqual(h700.LOADER_END_SECTOR, h700.LAYOUT.p1_start)

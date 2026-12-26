@@ -1,0 +1,40 @@
+{
+  "comment": "Khronos Vulkan-Tools (vulkaninfo and vkcube with VK_KHR_display) for RK3326 (PanVK diagnostics): built by tools/pkg.py (vulkan-tools:rk3326) into the build cache using the glibc SDK, set retroarch, plus glvnd and gl-build trees (libvulkan1 + libvulkan-dev) and header-only volk.",
+  "format": 1,
+  "name": "vulkan-tools",
+  "version": "1.4.309.0",
+  "licence": "Apache-2.0 (LICENSE.txt); volk: MIT (LICENSE.md)",
+  "sources": [
+    {
+      "name": "Vulkan-Tools",
+      "version": "vulkan-sdk-1.4.309.0",
+      "file": "Vulkan-Tools-vulkan-sdk-1.4.309.0.tar.gz",
+      "url": "https://codeload.github.com/KhronosGroup/Vulkan-Tools/tar.gz/refs/tags/vulkan-sdk-1.4.309.0",
+      "sha256": "d854ff4324b519ff4a1cf5d9e9c333e5244ea7870fad6eadd73efd7b04aedcb0",
+      "licence": "Apache-2.0 (LICENSE.txt)"
+    },
+    {
+      "name": "volk",
+      "version": "vulkan-sdk-1.4.309.0",
+      "file": "volk-vulkan-sdk-1.4.309.0.tar.gz",
+      "url": "https://codeload.github.com/zeux/volk/tar.gz/refs/tags/vulkan-sdk-1.4.309.0",
+      "sha256": "1724924d8e3dccf0c508887edb79d56d9dd11b0738eab5a44e2fa95b8a9ebe1c",
+      "licence": "MIT (LICENSE.md)"
+    }
+  ],
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/vulkan-tools/build.sh",
+    "inputs": [],
+    "deps": [
+      {"from": "packages/debian-sets/games-glvnd.json", "key": "tree", "as": "glvnd"},
+      {"from": "packages/debian-sets/gl-build-debs.json", "key": "tree", "as": "gl-build"}
+    ],
+    "env": {"SOURCE_DATE_EPOCH": "1739577600", "TZ": "UTC", "LC_ALL": "C"},
+    "chips": {
+      "rk3326": {"CPU": "-mcpu=cortex-a35"}
+    },
+    "outputs": ["vulkaninfo", "vkcube"]
+  }
+}

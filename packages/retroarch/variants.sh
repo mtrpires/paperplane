@@ -3,7 +3,7 @@
 
 # Off: no such hardware, library or service on this device.
 RA_NEVER="--disable-x11 --disable-wayland --disable-xrandr --disable-xinerama --disable-xshm --disable-xvideo \
- --disable-sdl --disable-sdl2 --disable-qt --disable-vulkan --disable-opengl --disable-opengl1 \
+ --disable-sdl --disable-sdl2 --disable-qt --enable-vulkan --disable-opengl --disable-opengl1 \
  --enable-opengles --enable-opengles3 --enable-egl --enable-kms \
  --enable-alsa --disable-pulse --disable-oss --disable-al --disable-jack --disable-rsound --disable-roar \
  --disable-tinyalsa --disable-audioio --disable-pipewire \

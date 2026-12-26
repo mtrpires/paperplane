@@ -444,6 +444,26 @@ def stage_root(*, applets, bb_boot, bt_audio, bt_in, debian_copyrights, device_f
     stage_busybox_boot(stage, bb_boot)
     games_staged = games_lib.stage_games(stage, games_in and games_in["libs"], games_in and games_in["mesa"],
                                          mod_trees) if (games_in or mod_trees) else None
+    vulkan_tools_progs = ()
+    vt_spec = (pins.get("games") or {}).get("vulkan_tools") if games_in else None
+    if vt_spec:
+        import pkg as pkg_mod
+        vt_target = f"{vt_spec['package']}:{vt_spec.get('chip', 'rk3326')}"
+        progs = []
+        os.makedirs(os.path.join(stage, "usr", "bin"), exist_ok=True)
+        for name in vt_spec["outputs"]:
+            pin = vt_spec["files"][name]
+            src = pkg_mod.path(vt_target, name, repo_root)
+            with open(src, "rb") as fh:
+                blob = fh.read()
+            if sha256_bytes(blob) != pin["sha256"] or len(blob) != pin["bytes"]:
+                raise BuildError(f"vulkan-tools: {name} does not match its lock")
+            dst = os.path.join(stage, "usr", "bin", name)
+            with open(dst, "wb") as fh:
+                fh.write(blob)
+            os.chmod(dst, 0o755)
+            progs.append(f"usr/bin/{name}")
+        vulkan_tools_progs = tuple(progs)
     # The text menu never suspends; a frontend says it calls the sleep hook.
     sleep_hook = frontend is None or frontend.get("wifi_sleep_hook") is True
     wireless_report = None
@@ -474,7 +494,8 @@ def stage_root(*, applets, bb_boot, bt_audio, bt_in, debian_copyrights, device_f
     if games_in:
         libraries_report = games_lib.check_games_root(
             stage, frontend, ((bt_lib.BT_PROGRAMS + (bt_lib.BT_AGENT_PATH,)) if bt_in else ())
-            + (btaudio_lib.programs(bt_audio) if bt_audio else ()),
+            + (btaudio_lib.programs(bt_audio) if bt_audio else ())
+            + vulkan_tools_progs,
             ports=ports_lib.LOAD_RULES if ports else None)
         warnings += libraries_report["warnings"]
         root = common.StageRoot(stage)
