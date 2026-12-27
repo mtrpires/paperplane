@@ -585,8 +585,41 @@ def check_window(frame: bytes) -> None:
         raise UpdateError(f"zstd window {window} bytes: ppupdate takes at most 2**{DEVICE_WINDOW_LOG_MAX}")
 
 
+def _libzstd_decompress_exact(payload: bytes, expected_size: int) -> bytes:
+    import ctypes
+    lib = ctypes.CDLL("libzstd.so.1")
+    lib.ZSTD_findFrameCompressedSize.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+    lib.ZSTD_findFrameCompressedSize.restype = ctypes.c_size_t
+    lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+    lib.ZSTD_isError.restype = ctypes.c_uint
+    lib.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
+    lib.ZSTD_decompress.restype = ctypes.c_size_t
+    fsize = lib.ZSTD_findFrameCompressedSize(payload, len(payload))
+    if lib.ZSTD_isError(fsize) or fsize != len(payload):
+        raise UpdateError("payload is not one zstd frame of system_bytes")
+    out = ctypes.create_string_buffer(expected_size)
+    got = lib.ZSTD_decompress(out, expected_size, payload, len(payload))
+    if lib.ZSTD_isError(got) or got != expected_size:
+        raise UpdateError("payload is not one zstd frame of system_bytes")
+    return out.raw
+
+
 def compress(system) -> bytes:
-    from compression import zstd
+    try:
+        from compression import zstd
+    except ModuleNotFoundError:
+        import subprocess
+        cmd = ["zstd", f"-{ZSTD_LEVEL}", "--check", f"--stream-size={len(system)}", "--no-progress", "-c"]
+        if ZSTD_LEVEL >= 20:
+            cmd.append("--ultra")
+        if ZSTD_WINDOW_LOG is not None:
+            cmd.append(f"--long={ZSTD_WINDOW_LOG}")
+        proc = subprocess.run(cmd, input=bytes(system), capture_output=True)
+        if proc.returncode != 0:
+            raise UpdateError(f"zstd compression failed: {proc.stderr.decode(errors='replace').strip()}")
+        frame = proc.stdout
+        check_window(frame)
+        return frame
     p = zstd.CompressionParameter
     options = {p.compression_level: ZSTD_LEVEL, p.checksum_flag: 1, p.content_size_flag: 1}
     if ZSTD_WINDOW_LOG is not None:
@@ -650,7 +683,10 @@ def update_name(device: str, version: str) -> str:
 
 def verify(path: str, keys_file: str) -> dict:
     """Checks a file as the device does (except the card's facts); returns its header's fields."""
-    from compression import zstd
+    try:
+        from compression import zstd
+    except ModuleNotFoundError:
+        zstd = None
     keys = trusted_keys(keys_file)
     with open(path, "rb") as fh:
         data = fh.read()
@@ -666,10 +702,13 @@ def verify(path: str, keys_file: str) -> dict:
     if hashlib.sha256(payload).hexdigest() != fields["payload_sha256"]:
         raise UpdateError("payload SHA-256 does not match the header")
     check_window(payload)
-    d = zstd.ZstdDecompressor()
-    system = d.decompress(payload, max_length=int(fields["system_bytes"]) + 1)
-    if not d.eof or d.unused_data or len(system) != int(fields["system_bytes"]):
-        raise UpdateError("payload is not one zstd frame of system_bytes")
+    if zstd is not None:
+        d = zstd.ZstdDecompressor()
+        system = d.decompress(payload, max_length=int(fields["system_bytes"]) + 1)
+        if not d.eof or d.unused_data or len(system) != int(fields["system_bytes"]):
+            raise UpdateError("payload is not one zstd frame of system_bytes")
+    else:
+        system = _libzstd_decompress_exact(payload, int(fields["system_bytes"]))
     if hashlib.sha256(system).hexdigest() != fields["system_sha256"]:
         raise UpdateError("system SHA-256 does not match the header")
     superblock_ok(system[:4096])
