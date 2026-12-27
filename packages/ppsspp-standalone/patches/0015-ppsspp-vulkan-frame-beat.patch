@@ -1,0 +1,57 @@
+Origin: ours (PaperPlane).
+Vulkan: count presented frames for PaperPlane's launcher watchdog
+
+Mirrors 0007's OpenGL PPFrameBeat() on the Vulkan present path
+(VulkanRenderManager::Run, VKRRunType::PRESENT). Without this, PaperPlane's
+launcher kills PPSSPP after 25 s with watchdog_no_first_frame when running
+under GraphicsBackend = 3 (VULKAN).
+
+--- a/Common/GPU/Vulkan/VulkanRenderManager.cpp	2026-12-26 22:48:29.291106955 -0300
++++ b/Common/GPU/Vulkan/VulkanRenderManager.cpp	2026-12-26 22:48:29.858772478 -0300
+@@ -4,6 +4,36 @@
+ #include <map>
+ #include <sstream>
+ 
++#include <cstdio>
++#include <cstdlib>
++#include <fcntl.h>
++#include <unistd.h>
++
++// PaperPlane: frames shown on Vulkan, for PaperPlane's launcher, which ends a PPSSPP that stops presenting:
++// "PP_PSP first_frame" on stderr after the first present, and the number of presents in $PP_PSP_BEAT (tmpfs) at the
++// first present and every 30th. Nothing without the variable. Matches 0007's OpenGL PPFrameBeat() protocol.
++static void PPVulkanFrameBeat() {
++	static int fd = -2;
++	static unsigned int presents = 0;
++	if (fd == -2) {
++		const char *path = getenv("PP_PSP_BEAT");
++		fd = path && *path ? open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644) : -1;
++	}
++	presents++;
++	if (presents == 1) {
++		fprintf(stderr, "PP_PSP first_frame\n");
++		fflush(stderr);
++	}
++	if (fd >= 0 && (presents == 1 || presents % 30 == 0)) {
++		char text[24];
++		int len = snprintf(text, sizeof(text), "%10u\n", presents);
++		if (pwrite(fd, text, len, 0) < 0) {
++			close(fd);
++			fd = -1;
++		}
++	}
++}
++
+ #include "Common/Log.h"
+ #include "Common/Profiler/Profiler.h"
+ #include "Common/StringUtils.h"
+@@ -1980,6 +2010,9 @@
+ 				// Success
+ 				outOfDateFrames_ = 0;
+ 			}
++			if (res == VK_SUCCESS || res == VK_SUBOPTIMAL_KHR) {
++				PPVulkanFrameBeat();
++			}
+ 		} else {
+ 			// We only get here if vkAcquireNextImage returned VK_ERROR_OUT_OF_DATE.
+ 			if (vulkan_->HasRealSwapchain()) {

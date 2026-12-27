@@ -293,6 +293,14 @@
       "origin": {
         "by": "ours"
       }
+    },
+    {
+      "file": "0015-ppsspp-vulkan-frame-beat.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      },
+      "what": "Common/GPU/Vulkan/VulkanRenderManager.cpp: report presented Vulkan frames to $PP_PSP_BEAT (matching 0007's OpenGL PPFrameBeat) so PaperPlane's launcher watchdog does not kill PPSSPP after 25 s under GraphicsBackend=3"
     }
   ],
   "build": {
