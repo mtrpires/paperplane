@@ -1,0 +1,19 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] libpan: emit a NULL job when the index range is empty
+
+When all indices are primitive restart markers or an indirect indexed draw has
+0 indices, min remains greater than max and max - min + 1 wraps to a huge value
+instead of 0. Return a zero vertex_range when max < min so panlib_patch_draw()
+turns the draw into a NULL job.
+--- a/src/panfrost/libpan/draw_helper.cl
++++ b/src/panfrost/libpan/draw_helper.cl
+@@ -536,7 +536,8 @@
+    const int32_t vertex_offset = cmd->vertexOffset;
+    const uint32_t min_vertex = index_min_max_res->min;
+    const uint32_t max_vertex = index_min_max_res->max;
+-   const uint32_t vertex_range = max_vertex - min_vertex + 1;
++   const uint32_t vertex_range =
++      max_vertex < min_vertex ? 0 : max_vertex - min_vertex + 1;
+ 
+    struct panlib_draw_info draw = {
+       .idvs_job = idvs_job,

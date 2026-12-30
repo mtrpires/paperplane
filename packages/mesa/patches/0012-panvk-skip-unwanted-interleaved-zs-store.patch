@@ -1,0 +1,34 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk: skip storing interleaved depth/stencil when unwanted
+
+Interleaved D24S8 attachments previously stored back to memory unconditionally,
+even when storeOp was DONT_CARE or NONE with no resolve. Only emit the final
+store when a bound depth or stencil aspect requests STORE or a resolve, leaving
+the spill path for split/suspended passes unchanged.
+--- a/src/panfrost/vulkan/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/panvk_vX_cmd_draw.c
+@@ -512,10 +512,20 @@
+    }
+ 
+    if (interleaved_zs) {
+-      /* Store both Z and S together */
+-      struct panvk_image_view *iview = z_iview ? z_iview : s_iview;
+-      render->z_pview.store = get_zs_pan_image_view(iview);
+-      render->fb.store.zs = pan_fb_store_iview(&render->z_pview.store);
++      /* Store interleaved Z and S only if a bound aspect wants storing or
++       * resolving; otherwise leave the attachment image untouched. */
++      const bool store_z =
++         z_att && (z_att->storeOp == VK_ATTACHMENT_STORE_OP_STORE ||
++                   z_resolve.mode != VK_RESOLVE_MODE_NONE);
++      const bool store_s =
++         s_att && (s_att->storeOp == VK_ATTACHMENT_STORE_OP_STORE ||
++                   s_resolve.mode != VK_RESOLVE_MODE_NONE);
++
++      if (store_z || store_s) {
++         struct panvk_image_view *iview = z_iview ? z_iview : s_iview;
++         render->z_pview.store = get_zs_pan_image_view(iview);
++         render->fb.store.zs = pan_fb_store_iview(&render->z_pview.store);
++      }
+ 
+       /* It's probably possible to make resolve shaders work with interleaved
+        * Z/S but it's tricky at best.  For now, skip this optimization in the

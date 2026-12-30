@@ -69,6 +69,7 @@ The U-Boot in every image is built from the U-Boot 2026.01 source archive pinned
 | Mesa | MIT and others listed in `docs/license.rst` | https://mesa3d.org |
 | SDL2, SDL2_image, SDL2_ttf, SDL2_mixer | Zlib | https://www.libsdl.org |
 | SDL3, linked into standalone PPSSPP (`packages/ppsspp-standalone`; the program and its other parts are in the menu's `THIRD_PARTY.md`) | Zlib | https://www.libsdl.org |
+| DavPSP patches (`packages/ppsspp-standalone/patches/0016`–`0018`, djparentx) | GPL-2.0-or-later | https://github.com/djparentx/DavPSP |
 | libjpeg-turbo | IJG AND BSD-3-Clause AND Zlib | https://libjpeg-turbo.org |
 | FluidSynth | LGPL-2.1-or-later | https://www.fluidsynth.org |
 | FFmpeg 4.3 | LGPL-2.1-or-later | https://ffmpeg.org |

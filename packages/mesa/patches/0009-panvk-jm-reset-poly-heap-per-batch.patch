@@ -1,0 +1,89 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk/jm: reset the polygon heap per batch and preserve splits
+
+Resetting the varying heap only once per primary command buffer lets multiple
+render passes accumulate until the 128 MiB heap overflows. Track heap resets per
+batch instead while tracking jobs_saved (original count minus ours) so every
+batch split occurs at the same draw as before, with a u16 overflow guard when
+extra jobs are emitted.
+--- a/src/panfrost/vulkan/jm/panvk_cmd_buffer.h
++++ b/src/panfrost/vulkan/jm/panvk_cmd_buffer.h
+@@ -60,6 +60,9 @@
+    struct pan_tls_info tlsinfo;
+    unsigned wls_total_size;
+    unsigned last_prep;
++   /* Jobs the unmodified driver would have emitted in this batch minus ours. */
++   int32_t jobs_saved;
++   bool uses_poly_heap;
+    bool issued;
+ };
+ 
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
+@@ -337,9 +337,9 @@
+    struct panvk_device *dev = to_panvk_device(cmdbuf->vk.base.device);
+    struct panvk_batch *batch = cmdbuf->cur_batch;
+ 
+-   /* The first time poly_heap is used in a primary command buffer, we need to
+-    * reset the heap bottom position. */
+-   if (cmdbuf->state.uses_poly_heap ||
++   /* The first time poly_heap is used in a batch of a primary command buffer,
++    * reset the heap bottom position so multiple batches cannot exhaust it. */
++   if (batch->uses_poly_heap ||
+        cmdbuf->vk.level == VK_COMMAND_BUFFER_LEVEL_SECONDARY) {
+       *job_id = 0;
+       return VK_SUCCESS;
+@@ -362,6 +362,9 @@
+                                     &job);
+    util_dynarray_append(&batch->jobs, job.cpu);
+ 
++   if (cmdbuf->state.uses_poly_heap)
++      batch->jobs_saved--;
++   batch->uses_poly_heap = true;
+    cmdbuf->state.uses_poly_heap = true;
+ 
+    return VK_SUCCESS;
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
+@@ -1130,6 +1130,8 @@
+ 
+    if (ptr.cpu) {
+       util_dynarray_append(&batch->jobs, ptr.cpu);
++      if (images_only)
++         batch->jobs_saved--;
+    }
+ 
+    draw->jobs.vertex_copy_desc = ptr;
+@@ -1202,10 +1204,19 @@
+     * pilot shader dealing with descriptor copies, and we need one
+     * <vertex,tiler> pair per draw.
+     */
+-   if (batch->vtc_jc.job_index + (4 * cmdbuf->state.gfx.render.layer_count) >=
+-       UINT16_MAX) {
+-      panvk_per_arch(cmd_close_batch)(cmdbuf);
+-      batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
++   {
++      const int64_t layer_jobs = 4 * (int64_t)cmdbuf->state.gfx.render.layer_count;
++      const int64_t old_count = (int64_t)batch->vtc_jc.job_index + batch->jobs_saved;
++      const bool old_overflow = old_count + layer_jobs >= UINT16_MAX;
++      const bool own_overflow =
++         (int64_t)batch->vtc_jc.job_index + 8 + layer_jobs >= UINT16_MAX;
++
++      if (old_overflow || own_overflow) {
++         const int32_t carry = old_overflow ? 0 : (int32_t)old_count;
++         panvk_per_arch(cmd_close_batch)(cmdbuf);
++         batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
++         batch->jobs_saved = carry;
++      }
+    }
+ 
+    if (fs_user_dirty(cmdbuf)) {
+@@ -1725,7 +1736,7 @@
+     * the same time, because of how TLS works on Mali, we should not split too
+     * much as this will cause the TLS budget to go crazy.
+     */
+-   if (batch->vtc_jc.job_index > (5 * 1024)) {
++   if ((int64_t)batch->vtc_jc.job_index + batch->jobs_saved > (5 * 1024)) {
+       panvk_per_arch(cmd_close_batch)(cmdbuf);
+       batch = panvk_per_arch(cmd_open_batch)(cmdbuf);
+       cmdbuf->state.uses_poly_heap = false;

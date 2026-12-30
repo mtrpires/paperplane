@@ -1,0 +1,11 @@
+{
+ "outputs": {
+  "rk3326": {
+   "libpp-portcursor.so": {
+    "package": "pp-portcursor",
+    "chip": "rk3326",
+    "output": "libpp-portcursor.so"
+   }
+  }
+ }
+}

@@ -1,0 +1,63 @@
+Origin: DavPSP (djparentx, GPL-2.0-or-later), DavPSP commit 0937122, Core/HLE/sceRtc.cpp (adapted for CoreTiming MIPSState API).
+Subject: [PATCH] sceRtc: idle tight sceRtcGetCurrentTick() spin loops
+
+Some PSP titles poll sceRtcGetCurrentTick() in a tight busy-wait loop from the
+same return address (hundreds of thousands of calls/sec), burning host CPU time.
+When consecutive calls arrive from the same $ra within 3000 cycles at least 4
+times in a row, advance virtual time via CoreTiming::Idle(currentMIPS, 20 us)
+so all pending CoreTiming events still fire in order without busy-spinning.
+--- a/Core/HLE/sceRtc.cpp
++++ b/Core/HLE/sceRtc.cpp
+@@ -53,6 +53,10 @@
+ static PSPTimeval rtcBaseTime;
+ static u64 rtcBaseTicks;
+ 
++static u32 rtcLastTickRa;
++static u64 rtcLastTickCycles;
++static int rtcSpinStreak;
++
+ // Grabbed from JPSCP
+ // This is the # of microseconds between January 1, 0001 and January 1, 1970.
+ const u64 rtcMagicOffset = 62135596800000000ULL;
+@@ -155,6 +159,9 @@
+ 	rtcBaseTime.tv_usec = 0;
+ 	// Precalculate the current time in microseconds (rtcMagicOffset is offset to 1970.)
+ 	RtcUpdateBaseTicks();
++	rtcLastTickRa = 0;
++	rtcLastTickCycles = 0;
++	rtcSpinStreak = 0;
+ }
+ 
+ void __RtcDoState(PointerWrap &p)
+@@ -166,6 +173,9 @@
+ 	Do(p, rtcBaseTime);
+ 	// Update the precalc, pointless to savestate this as it's just based on the other value.
+ 	RtcUpdateBaseTicks();
++	rtcLastTickRa = 0;
++	rtcLastTickCycles = 0;
++	rtcSpinStreak = 0;
+ }
+ 
+ void __RtcTimeOfDay(PSPTimeval *tv)
+@@ -286,6 +296,21 @@
+ 		Memory::WriteUnchecked_U64(curTick, tickPtr);
+ 	}
+ 	hleEatCycles(300);
++	const u32 ra = currentMIPS->r[MIPS_REG_RA];
++	const u64 nowCycles = CoreTiming::GetTicks(currentMIPS);
++	u64 lastCycles = nowCycles;
++	if (ra == rtcLastTickRa && nowCycles >= rtcLastTickCycles && nowCycles - rtcLastTickCycles < 3000) {
++		if (rtcSpinStreak < 4)
++			rtcSpinStreak++;
++		if (rtcSpinStreak >= 4) {
++			CoreTiming::Idle(currentMIPS, (int)usToCycles(20));
++			lastCycles = CoreTiming::GetTicks(currentMIPS);
++		}
++	} else {
++		rtcSpinStreak = 0;
++	}
++	rtcLastTickRa = ra;
++	rtcLastTickCycles = lastCycles;
+ 	hleReSchedule("rtc current tick");
+ 	return hleNoLog(0);
+ }

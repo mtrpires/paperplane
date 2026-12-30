@@ -278,7 +278,7 @@ class Entries(unittest.TestCase):
         self.assertEqual((linux["name"], linux["version"], linux["license"]),
                          ("linux", "7.2", "GPL-2.0 WITH Linux-syscall-note (COPYING)"))
         self.assertEqual(linux["sha256"], "f9fef3d14c0df53819026f4be74459835c2a0b0dcbf5b5bbd9ea19f0829402b3")
-        for name in ("v2026.01.tar.gz", "v2.12.0.tar.gz", "mesa-26.2.4.tar.xz", "SDL2-2.32.10.tar.gz",
+        for name in ("v2026.01.tar.gz", "v2.12.0.tar.gz", "mesa-26.3.3.tar.xz", "SDL2-2.32.10.tar.gz",
                      "busybox_1.37.0.orig.tar.bz2", "dropbear_2025.89.orig.tar.bz2", "dosfstools-4.2.tar.gz",
                      "ffmpeg_4.3.9.orig.tar.xz", "InRelease", "Packages.xz", "Sources.xz"):
             self.assertIn(name, self.by_file)

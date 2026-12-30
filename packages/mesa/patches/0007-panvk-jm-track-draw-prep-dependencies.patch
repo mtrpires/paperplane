@@ -1,0 +1,253 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk/jm: route draw jobs through a single prep dependency chain
+
+pan_jc_add_job() overwrites global_dep with the previous tiler job, so draws
+after the first in a batch lost their dependency on their own descriptor copy
+and patch jobs. Track last_prep per batch and add panvk_cmd_add_draw_job() so
+every prep job (heap reset, search/patch, VS copy) chains sequentially and every
+draw waits for last_prep regardless of intervening discarding draws.
+--- a/src/panfrost/vulkan/jm/panvk_cmd_buffer.h
++++ b/src/panfrost/vulkan/jm/panvk_cmd_buffer.h
+@@ -59,8 +59,43 @@
+    } tiler;
+    struct pan_tls_info tlsinfo;
+    unsigned wls_total_size;
++   unsigned last_prep;
+    bool issued;
+ };
++
++enum panvk_draw_job_role {
++   /* Heap reset, index search/patch, or VS descriptor/image copy. */
++   PANVK_DRAW_JOB_PREP,
++   /* FS descriptor copy; fragment job waits at batch granularity. */
++   PANVK_DRAW_JOB_FS_COPY,
++   /* Index-driven draw job (waits for last_prep and prior tiler job). */
++   PANVK_DRAW_JOB_IDVS,
++   /* Separate vertex job (waits for last_prep). */
++   PANVK_DRAW_JOB_VERTEX,
++   /* Tiler job (waits for its vertex job and prior tiler job). */
++   PANVK_DRAW_JOB_TILER,
++   /* Non-draw jobs such as queries and dispatches. */
++   PANVK_DRAW_JOB_OTHER,
++};
++
++static inline unsigned
++panvk_cmd_add_draw_job(struct panvk_batch *batch, enum mali_job_type type,
++                       enum panvk_draw_job_role role, bool barrier,
++                       bool suppress_prefetch, unsigned local_dep,
++                       unsigned global_dep, const struct pan_ptr *job)
++{
++   if (role != PANVK_DRAW_JOB_TILER && role != PANVK_DRAW_JOB_OTHER) {
++      local_dep = batch->last_prep;
++      global_dep = 0;
++   }
++
++   unsigned id = pan_jc_add_job(&batch->vtc_jc, type, barrier,
++                                suppress_prefetch, local_dep, global_dep,
++                                job, false);
++   if (role == PANVK_DRAW_JOB_PREP)
++      batch->last_prep = id;
++   return id;
++}
+ 
+ enum panvk_cmd_event_op_type {
+    PANVK_EVENT_OP_SET,
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_buffer.c
+@@ -357,9 +357,9 @@
+       payload.immediate_value = 0;
+    }
+ 
+-   *job_id =
+-      pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_WRITE_VALUE, false, false,
+-                     0, 0, &job, false);
++   *job_id = panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_WRITE_VALUE,
++                                    PANVK_DRAW_JOB_PREP, false, false, 0, 0,
++                                    &job);
+    util_dynarray_append(&batch->jobs, job.cpu);
+ 
+    cmdbuf->state.uses_poly_heap = true;
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
+@@ -1432,19 +1432,19 @@
+ 
+    struct panvk_batch *batch = cmdbuf->cur_batch;
+ 
+-   unsigned copy_desc_job_id =
+-      draw->jobs.vertex_copy_desc.gpu
+-         ? pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, false, false,
+-                          0, 0, &draw->jobs.vertex_copy_desc, false)
+-         : 0;
++   if (draw->jobs.vertex_copy_desc.gpu) {
++      panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_COMPUTE, PANVK_DRAW_JOB_PREP,
++                             false, false, 0, 0, &draw->jobs.vertex_copy_desc);
++   }
+ 
+    if (draw->jobs.frag_copy_desc.gpu) {
+       /* We don't need to add frag_copy_desc as a dependency because the
+        * tiler job doesn't execute the fragment shader, the fragment job
+        * will, and the tiler/fragment synchronization happens at the batch
+        * level. */
+-      pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, false, false, 0, 0,
+-                     &draw->jobs.frag_copy_desc, false);
++      panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_COMPUTE,
++                             PANVK_DRAW_JOB_FS_COPY, false, false, 0, 0,
++                             &draw->jobs.frag_copy_desc);
+    }
+ 
+    uint32_t view_mask = cmdbuf->state.gfx.render.view_mask;
+@@ -1460,16 +1460,19 @@
+          return;
+ 
+       if (vs->info.vs.idvs) {
+-         pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_INDEXED_VERTEX, false,
+-                        false, 0, copy_desc_job_id, &draw->jobs.idvs, false);
++         panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_INDEXED_VERTEX,
++                                PANVK_DRAW_JOB_IDVS, false, false, 0, 0,
++                                &draw->jobs.idvs);
+       } else {
+          unsigned vjob_id =
+-            pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_VERTEX, false, false,
+-                           0, copy_desc_job_id, &draw->jobs.vertex, false);
++            panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_VERTEX,
++                                   PANVK_DRAW_JOB_VERTEX, false, false, 0, 0,
++                                   &draw->jobs.vertex);
+ 
+          if (draw->jobs.tiler.gpu != 0) {
+-            pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_TILER, false, false,
+-                           vjob_id, 0, &draw->jobs.tiler, false);
++            panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_TILER,
++                                   PANVK_DRAW_JOB_TILER, false, false,
++                                   vjob_id, 0, &draw->jobs.tiler);
+          }
+       }
+    }
+@@ -1509,8 +1512,9 @@
+ 
+    unsigned copy_desc_job_id =
+       draw->jobs.vertex_copy_desc.gpu
+-         ? pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, false, false,
+-                          0, 0, &draw->jobs.vertex_copy_desc, false)
++         ? panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_COMPUTE,
++                                  PANVK_DRAW_JOB_PREP, false, false, 0, 0,
++                                  &draw->jobs.vertex_copy_desc)
+          : 0;
+ 
+    if (draw->jobs.frag_copy_desc.gpu) {
+@@ -1518,8 +1522,9 @@
+        * tiler job doesn't execute the fragment shader, the fragment job
+        * will, and the tiler/fragment synchronization happens at the batch
+        * level. */
+-      pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, false, false, 0, 0,
+-                     &draw->jobs.frag_copy_desc, false);
++      panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_COMPUTE,
++                             PANVK_DRAW_JOB_FS_COPY, false, false, 0, 0,
++                             &draw->jobs.frag_copy_desc);
+    }
+ 
+    uint32_t view_mask = cmdbuf->state.gfx.render.view_mask;
+@@ -1528,7 +1533,8 @@
+                                      ? util_bitcount(view_mask)
+                                      : cmdbuf->state.gfx.render.layer_count;
+ 
+-   struct panvk_precomp_ctx precomp_ctx = panvk_per_arch(precomp_cs)(cmdbuf);
++   struct panvk_precomp_ctx precomp_ctx =
++      panvk_per_arch(precomp_draw_cs)(cmdbuf);
+    uint64_t index_min_max_res_ptr = 0;
+    uint32_t job_before_indirect_helper = copy_desc_job_id;
+    if (draw->info.index.index_size) {
+@@ -1572,8 +1578,9 @@
+       };
+ 
+       unsigned write_job_id =
+-         pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_WRITE_VALUE, false, false,
+-                        0, copy_desc_job_id, &write_job, false);
++         panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_WRITE_VALUE,
++                                PANVK_DRAW_JOB_PREP, false, false, 0, 0,
++                                &write_job);
+       util_dynarray_append(&batch->jobs, write_job.cpu);
+ 
+       uint32_t wg_count =
+@@ -1682,20 +1689,20 @@
+          assert(false && "Invalid indirect draw");
+       }
+ 
+-      /* Grab the index of the indirect helper job */
+-      uint32_t prev_job = batch->vtc_jc.job_index;
+-
+       if (vs->info.vs.idvs) {
+-         pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_INDEXED_VERTEX, false,
+-                        false, 0, prev_job, &draw->jobs.idvs, false);
++         panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_INDEXED_VERTEX,
++                                PANVK_DRAW_JOB_IDVS, false, false, 0, 0,
++                                &draw->jobs.idvs);
+       } else {
+          unsigned vjob_id =
+-            pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_VERTEX, false, true, 0,
+-                           prev_job, &draw->jobs.vertex, false);
++            panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_VERTEX,
++                                   PANVK_DRAW_JOB_VERTEX, false, true, 0, 0,
++                                   &draw->jobs.vertex);
+ 
+          if (draw->jobs.tiler.gpu != 0) {
+-            pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_TILER, false, false,
+-                           vjob_id, 0, &draw->jobs.tiler, false);
++            panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_TILER,
++                                   PANVK_DRAW_JOB_TILER, false, false,
++                                   vjob_id, 0, &draw->jobs.tiler);
+          }
+       }
+    }
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_precomp.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_precomp.c
+@@ -85,7 +85,9 @@
+    bool suppress_prefetch =
+       (barrier & PANLIB_BARRIER_JM_SUPPRESS_PREFETCH) != 0;
+ 
+-   pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_COMPUTE, job_barrier,
+-                  suppress_prefetch, grid.jm.local_dep, grid.jm.global_dep,
+-                  &job, false);
++   panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_COMPUTE,
++                          ctx->is_draw_prep ? PANVK_DRAW_JOB_PREP
++                                            : PANVK_DRAW_JOB_OTHER,
++                          job_barrier, suppress_prefetch, grid.jm.local_dep,
++                          grid.jm.global_dep, &job);
+ }
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_query.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_query.c
+@@ -54,8 +54,8 @@
+       payload.immediate_value = value;
+    };
+ 
+-   pan_jc_add_job(&batch->vtc_jc, MALI_JOB_TYPE_WRITE_VALUE, true, false, 0, 0,
+-                  &job, false);
++   panvk_cmd_add_draw_job(batch, MALI_JOB_TYPE_WRITE_VALUE,
++                          PANVK_DRAW_JOB_OTHER, true, false, 0, 0, &job);
+    util_dynarray_append(&batch->jobs, job.cpu);
+ }
+ 
+--- a/src/panfrost/vulkan/panvk_cmd_precomp.h
++++ b/src/panfrost/vulkan/panvk_cmd_precomp.h
+@@ -20,12 +20,22 @@
+ 
+ struct panvk_precomp_ctx {
+    struct panvk_cmd_buffer *cmdbuf;
++   bool is_draw_prep;
+ };
+ 
+ static inline struct panvk_precomp_ctx
+ panvk_per_arch(precomp_cs)(struct panvk_cmd_buffer *cmdbuf)
+ {
+    return (struct panvk_precomp_ctx){.cmdbuf = cmdbuf};
++}
++
++static inline struct panvk_precomp_ctx
++panvk_per_arch(precomp_draw_cs)(struct panvk_cmd_buffer *cmdbuf)
++{
++   return (struct panvk_precomp_ctx){
++      .cmdbuf = cmdbuf,
++      .is_draw_prep = true,
++   };
+ }
+ 
+ enum libpan_shaders_program;

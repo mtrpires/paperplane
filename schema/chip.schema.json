@@ -45,6 +45,7 @@
     "time_sync": {"type": "object"},
     "file_transfer": {"type": "object"},
     "ssh": {"type": "object"},
+    "mdns": {"type": "object"},
     "netapps": {"type": "object"},
     "games_setup": {"type": "object"},
     "boot_control": {"type": "object"},

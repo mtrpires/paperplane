@@ -301,6 +301,42 @@
         "by": "ours"
       },
       "what": "Common/GPU/Vulkan/VulkanRenderManager.cpp: report presented Vulkan frames to $PP_PSP_BEAT (matching 0007's OpenGL PPFrameBeat) so PaperPlane's launcher watchdog does not kill PPSSPP after 25 s under GraphicsBackend=3"
+    },
+    {
+      "file": "0016-ppsspp-vulkan-early-exit-rebind-scan.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "DavPSP",
+        "project": "DavPSP",
+        "commit": "f78c27d",
+        "path": "Common/GPU/Vulkan/VulkanRenderManager.cpp",
+        "licence": "GPL-2.0-or-later"
+      },
+      "what": "Common/GPU/Vulkan/VulkanRenderManager.cpp: break early from BindFramebufferAsRenderTarget()'s command scan once both viewport and scissor have been seen"
+    },
+    {
+      "file": "0017-ppsspp-vma-32mb-block-size.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "DavPSP",
+        "project": "DavPSP",
+        "commit": "5d8b820",
+        "path": "Common/GPU/Vulkan/VulkanContext.cpp",
+        "licence": "GPL-2.0-or-later"
+      },
+      "what": "Common/GPU/Vulkan/VulkanContext.cpp, ext/vma/vk_mem_alloc.h: cap VMA preferred block size to 32 MiB on <=1 GiB heaps to avoid large allocation stalls and fragmentation"
+    },
+    {
+      "file": "0018-ppsspp-rtc-spin-idle.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "DavPSP",
+        "project": "DavPSP",
+        "commit": "0937122",
+        "path": "Core/HLE/sceRtc.cpp",
+        "licence": "GPL-2.0-or-later"
+      },
+      "what": "Core/HLE/sceRtc.cpp: advance virtual time via CoreTiming::Idle(20 us) when a game busy-spins in sceRtcGetCurrentTick() from the same $ra"
     }
   ],
   "build": {

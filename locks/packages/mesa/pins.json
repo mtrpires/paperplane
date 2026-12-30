@@ -7,8 +7,8 @@
    "tree": "work/mesa-build/h700/install",
    "tarball": {
     "path": "work/mesa-build/h700/mesa-install.tar.gz",
-    "sha256": "a4196509855cd493e451048e5c7103601181941b50ad86e4c0c4fa29fe705433",
-    "size": 8961046
+    "sha256": "f7512f7d796551d87ce13c5f41299209e2411725c4d82ba518009642fd77d5b3",
+    "size": 9017963
    },
    "files": [
     {
@@ -48,8 +48,8 @@
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/libgallium-26.3.3.so",
-     "size": 20888848,
-     "sha256": "14249d76e141739246925012f870676a19cd0c30990664a4bfed1a8b51516df8"
+     "size": 20954416,
+     "sha256": "9cbf298fafaeae2c3fab3772f023130624f0b7f014f1c3f28c3e5677a56c3a75"
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0",
@@ -58,8 +58,8 @@
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/libvulkan_panfrost.so",
-     "size": 16363400,
-     "sha256": "252edbed3b2a5a0f2b2e4bf5d3bb7e03beb244079654f5f4b102abd349fbea03"
+     "size": 16428952,
+     "sha256": "267382f8a91d279690a133aaa6789f867121a5f1e21d3176f5609a37e8444214"
     },
     {
      "path": "usr/lib/aarch64-linux-gnu/pkgconfig/dri.pc",
@@ -100,7 +100,7 @@
      "target": "libgbm.so.1.0.0"
     }
    ],
-   "total_bytes": 37986313,
+   "total_bytes": 38117433,
    "elf": {
     "usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so": {
      "needed": [
@@ -148,10 +148,10 @@
       "GLIBCXX_3.4.29",
       "GLIBC_2.38"
      ],
-     "size": 20888848,
+     "size": 20954416,
      "type": "ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV)",
      "soname": "libgallium-26.3.3.so",
-     "build_id": "b521b5a035ff2b0a596f77b9da624acc55922f3a"
+     "build_id": "a094432e11d4025a0cbf955e5c5af6cde7f02fdd"
     },
     "usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0": {
      "needed": [
@@ -179,10 +179,10 @@
       "CXXABI_1.3",
       "GLIBC_2.38"
      ],
-     "size": 16363400,
+     "size": 16428952,
      "type": "ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV)",
      "soname": "libvulkan_panfrost.so",
-     "build_id": "2b5736a445a260cf0004b89127f929ec59eeacdf"
+     "build_id": "3d80370e515a6c4a3a3c7a8f46fdc92ce698c6ec"
     }
    }
   }

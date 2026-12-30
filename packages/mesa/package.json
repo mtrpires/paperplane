@@ -44,6 +44,90 @@
       "origin": {
         "by": "ours"
       }
+    },
+    {
+      "file": "0004-libpan-share-index-search-across-threads.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0005-panvk-jm-size-index-search-from-draw-count.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0006-libpan-skip-draw-when-index-range-is-empty.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0007-panvk-jm-track-draw-prep-dependencies.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0008-panvk-jm-copy-vs-image-descriptors-every-draw.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0009-panvk-jm-reset-poly-heap-per-batch.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0010-panvk-jm-batch-indexed-draw-search-and-patch.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0011-panvk-bifrost-copy-descriptors-on-cpu.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0012-panvk-skip-unwanted-interleaved-zs-store.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0013-panvk-lower-single-sampled-fragment-shaders.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0014-panvk-separate-pandecode-priv-bo-mapping.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
+    },
+    {
+      "file": "0015-panvk-jm-fix-vs-copy-desc-attrib-offset.patch",
+      "fuzz": 0,
+      "origin": {
+        "by": "ours"
+      }
     }
   ]
 }

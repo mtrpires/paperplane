@@ -298,6 +298,14 @@
           "bytes": 330040
         }
       }
+    },
+    "port_cursor": {
+      "package": "pp-portcursor",
+      "chip": "rk3326",
+      "pins_file": "packages/pp-portcursor/pins.json",
+      "outputs": [
+        "libpp-portcursor.so"
+      ]
     }
   },
   "wireless": {
@@ -374,6 +382,15 @@
       "sftp-server": {
         "package": "openssh-sftp",
         "output": "sftp-server"
+      }
+    }
+  },
+  "mdns": {
+    "comment": "PaperJetOS IPv4 mDNS responder for paperjet.local (packages/ppmdns), started when SSH or Syncthing is active on Wi-Fi.",
+    "binaries": {
+      "ppmdns": {
+        "package": "ppmdns",
+        "output": "ppmdns"
       }
     }
   },

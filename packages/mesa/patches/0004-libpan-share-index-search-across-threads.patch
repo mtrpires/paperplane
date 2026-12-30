@@ -1,0 +1,54 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] libpan: share the index min/max search across all threads
+
+Previously each thread in panlib_draw_index_minmax_search_helper() took a fixed
+chunk of 1024 indices, so draws with fewer than 1024 indices ran on a single
+thread while the remaining 63 threads exited immediately. Compute a balanced
+per-thread share clamped to [16, 1024] using overflow-safe division and a 64-bit
+base index so all dispatched threads participate while keeping the bounds check
+unchanged.
+--- a/src/panfrost/libpan/draw_helper.cl
++++ b/src/panfrost/libpan/draw_helper.cl
+@@ -585,24 +585,36 @@
+                                        uint32_t index_bytes_log2__3,
+                                        uint8_t primitive_restart__2)
+ {
+-   /* Max count of values to process per thread */
++   /* Share the search across all dispatched threads while keeping each
++    * thread's chunk between 16 and 1024 indices. */
++   const uint32_t min_count_per_thread = 16;
+    const uint32_t max_count_per_thread = 1024;
+ 
+    const uint32_t index_bit_size = (1 << index_bytes_log2__3) * 8;
+    const uint32_t start = cmd->firstIndex;
+    const uint32_t index_count = cmd->indexCount;
+-
+-   uint32_t base_idx = cl_global_id.x * max_count_per_thread;
++   const uint32_t threads = cl_num_groups.x * 64;
++
++   if (threads == 0 || index_count == 0)
++      return;
++
++   uint32_t share = index_count / threads + (index_count % threads != 0);
++   uint32_t count_per_thread =
++      MIN2(MAX2(share, min_count_per_thread), max_count_per_thread);
++
++   uint64_t base_idx = (uint64_t)cl_global_id.x * count_per_thread;
+ 
+    /* If the thread is out of range, bail out */
+-   if (base_idx >= index_count)
++   if (base_idx >= (uint64_t)index_count)
+       return;
+ 
+    /* Compute expected max iteration to do in this thread */
+-   uint32_t count = MIN2(max_count_per_thread, index_count - base_idx);
++   uint32_t count =
++      (uint32_t)MIN2((uint64_t)count_per_thread,
++                     (uint64_t)index_count - base_idx);
+ 
+    /* Sanity check so nothing weird will happen */
+-   assert(base_idx + count <= index_count);
++   assert(base_idx + count <= (uint64_t)index_count);
+ 
+    uint32_t local_min = ((uint64_t)1 << index_bit_size) - 1;
+    uint32_t local_max = 0;

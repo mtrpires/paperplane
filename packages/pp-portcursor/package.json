@@ -1,0 +1,18 @@
+{
+  "comment": "pp-portcursor, PaperJetOS ports-only DRM cursor gate (LD_PRELOAD shared library for glibc ports).",
+  "format": 1,
+  "name": "pp-portcursor",
+  "version": "1",
+  "licence": "GPL-3.0-or-later",
+  "build": {
+    "sdk": "glibc",
+    "set": "retroarch",
+    "script": "packages/pp-portcursor/build.sh",
+    "inputs": ["packages/pp-portcursor/pp_portcursor.c"],
+    "env": {"SOURCE_DATE_EPOCH": "1793309867", "TZ": "UTC", "LC_ALL": "C"},
+    "chips": {
+      "rk3326": {"CPU": "-mcpu=cortex-a35"}
+    },
+    "outputs": ["libpp-portcursor.so"]
+  }
+}

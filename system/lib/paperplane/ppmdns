@@ -1,0 +1,66 @@
+#!/bin/sh
+# ppmdns: advertise paperjet.local over IPv4 mDNS whenever SSH or Syncthing is active on Wi-Fi.
+#
+#   ppmdns follow   start ppmdns if Wi-Fi is on and (SSH or Syncthing is on), else stop it
+#   ppmdns stop     stop ppmdns cleanly (sends mDNS goodbye packet)
+LIB=${PAPERPLANE_LIB:-/lib/paperplane}
+. "$LIB/common.sh"
+
+BIN=${PPMDNS_BIN:-$PAPERPLANE_ROOT/usr/sbin/ppmdns}
+R=${PPMDNS_RUN:-$PAPERPLANE_ROOT/run/ppmdns}
+WIFI_RUN=${PPWIFI_RUN:-$PAPERPLANE_ROOT/run/ppwifi}
+SSH_RUN=${PPSSH_RUN:-$PAPERPLANE_ROOT/run/ppssh}
+SYNC_RUN=${PPSYNC_RUN:-$PAPERPLANE_ROOT/run/ppsync}
+HOST=${PPMDNS_HOST:-paperjet}
+IFACE=${PPMDNS_IFACE:-wlan0}
+PIDPROC=${PPMDNS_PIDPROC:-/proc}
+
+state_is_on() {
+    read_first_line "$1"
+    [ "$LINE" = on ]
+}
+
+running_pid() {
+    local line st
+    read_first_line "$R/pid"
+    is_uint "$LINE" || return 1
+    IFS= read -r line 2>/dev/null <"$PIDPROC/$LINE/stat" || return 1
+    case $line in *" (ppmdns) "*) ;; *) return 1 ;; esac
+    st=${line##*) }
+    st=${st%% *}
+    [ "$st" != Z ] && [ "$st" != X ] || return 1
+    PID=$LINE
+    return 0
+}
+
+cmd_stop() {
+    PID=
+    if running_pid; then
+        kill -TERM "$PID" 2>/dev/null || :
+    fi
+    rm -f "$R/pid"
+}
+
+cmd_start() {
+    [ -x "$BIN" ] || return 0
+    mkdir -p "$R" 2>/dev/null
+    PID=
+    if running_pid; then
+        kill -HUP "$PID" 2>/dev/null || :
+        return 0
+    fi
+    setsid "$BIN" "$HOST" "$IFACE" </dev/null >/dev/null 2>&1 &
+    printf '%s\n' "$!" >"$R/pid.tmp.$$" 2>/dev/null && mv -f "$R/pid.tmp.$$" "$R/pid"
+}
+
+case ${1:-} in
+    follow)
+        if state_is_on "$WIFI_RUN/state" && (state_is_on "$SSH_RUN/state" || state_is_on "$SYNC_RUN/state"); then
+            cmd_start
+        else
+            cmd_stop
+        fi
+        ;;
+    stop) cmd_stop ;;
+    *) exit 2 ;;
+esac

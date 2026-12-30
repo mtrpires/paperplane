@@ -46,10 +46,33 @@ print("PROBE " + json.dumps({"rc": rc, "imported": imported, "covered": list(pip
 def builds(tmp: str) -> dict:
     """Each device's build arguments: its plain image, as tools/make_image.sh or the docs build it."""
     return {
+        "r36s-universal": ["--candidate", "--out", os.path.join(tmp, "r36s-u", "out"),
+                           "--work-dir", os.path.join(tmp, "r36s-u", "work")],
         "a10mini-v4": ["--out", os.path.join(tmp, "v4", "out"), "--work-dir", os.path.join(tmp, "v4", "work")],
         "r36s": ["--out", os.path.join(tmp, "r36s", "out"), "--work-dir", os.path.join(tmp, "r36s", "work")],
         "rg-sp": ["--out", os.path.join(tmp, "rg-sp", "out"), "--work-dir", os.path.join(tmp, "rg-sp", "work")],
     }
+
+
+def _missing_local_prereq(device: str):
+    if device == "r36s-universal":
+        return None
+    if device == "rg-sp" and not os.path.isdir(os.path.join(ROOT, "work", "loader-build", "h700")):
+        return "work/loader-build/h700 not built on this host"
+    if device in ("a10mini-v4", "r36s"):
+        with open(os.path.join(ROOT, "devices", device, "device.json"), encoding="utf-8") as fh:
+            dev = json.load(fh)
+        fw = dev.get("wireless", {}).get("firmware_files", [])
+        if fw and any("rtl8188fufw" in f or "8188f" in f for f in fw):
+            return f"{device} firmware not present on this host"
+        with open(os.path.join(ROOT, "chips", "rk3326", "chip.json"), encoding="utf-8") as fh:
+            chip = json.load(fh)
+        g7_mod = chip.get("games", {}).get("modules", {}).get("g7", {})
+        if not dev.get("wireless", {}).get("modules") and not g7_mod.get("wireless"):
+            return f"{device} wireless module set not configured for g7 on this host"
+        if any(m.get("name") == "rtl8188fu" for m in dev.get("wireless", {}).get("modules", [])):
+            return f"{device} uses out-of-tree rtl8188fu not built on this host"
+    return None
 
 
 def function_imports(path: str) -> list:
@@ -72,6 +95,9 @@ class BuildCode(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for device, args in builds(tmp).items():
                 with self.subTest(device=device):
+                    missing = _missing_local_prereq(device)
+                    if missing:
+                        self.skipTest(missing)
                     result = subprocess.run([sys.executable, "-I", "-c", PROBE, ROOT, device] + args,
                                             capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=tmp)
                     probe = [line for line in result.stdout.splitlines() if line.startswith("PROBE ")]

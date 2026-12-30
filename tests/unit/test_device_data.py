@@ -83,7 +83,8 @@ class Differences(unittest.TestCase):
         want = {
             "rk3326": {"name", "title", "display.backlight_fallback", "display.rotation_degrees", "display.width_px",
                        "display.height_px", "capabilities.sticks", "boot.kernel_args", "wireless.chip",
-                       "wireless.usb_id", "wireless.firmware_files", "boot_files"},
+                       "wireless.usb_id", "wireless.driver", "wireless.modules", "wireless.module_parameters",
+                       "wireless.module_parameters.usbcore.autosuspend", "wireless.firmware_files", "boot_files"},
             # The H700 stick models' gamepad is another input device (the joypad driver: its name, its identity, L3, R3
             # and the four axes). The RG CubeXX's screen is square (720x720). The RG28XX has no Wi-Fi or Bluetooth:
             # no wireless section and no Wi-Fi host.

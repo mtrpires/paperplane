@@ -1,0 +1,20 @@
+Origin: DavPSP (djparentx, GPL-2.0-or-later), DavPSP commit f78c27d, Common/GPU/Vulkan/VulkanRenderManager.cpp.
+Subject: [PATCH] VulkanRenderManager: early-exit same-FB rebind scan once viewport and scissor are found
+
+When BindFramebufferAsRenderTarget() reuses the current render step, it scans
+steps_.back()->commands to check whether a VIEWPORT and SCISSOR have already
+been recorded. Break out of the loop as soon as both flags are true to avoid
+scanning hundreds of commands per rebind.
+--- a/Common/GPU/Vulkan/VulkanRenderManager.cpp
++++ b/Common/GPU/Vulkan/VulkanRenderManager.cpp
+@@ -1346,8 +1346,10 @@
+ 			for (const auto &c : steps_.back()->commands) {
+ 				if (c.cmd == VKRRenderCommand::VIEWPORT) {
+ 					curStepHasViewport_ = true;
++					if (curStepHasScissor_) break;
+ 				} else if (c.cmd == VKRRenderCommand::SCISSOR) {
+ 					curStepHasScissor_ = true;
++					if (curStepHasViewport_) break;
+ 				}
+ 			}
+ 			if (clearMask != 0 && !MergeDepthStencilClear(clearMask, clearDepth, clearStencil)) {

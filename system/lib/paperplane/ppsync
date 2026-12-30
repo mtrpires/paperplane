@@ -166,6 +166,7 @@ cmd_start() {
     na_put "$R/state" on
     na_pending_drop sync
     na_unlock
+    [ -x "$LIB/ppmdns" ] && "$LIB/ppmdns" follow </dev/null >/dev/null 2>>"$ERR" || :
     na_now_ms
     na_log "$LOG" "start pid=$pid ms=$(( NOW_MS - t0 )) db=games rest=$answered"
     na_probe
@@ -240,6 +241,7 @@ cmd_stop() {
     if [ -z "$PID" ]; then
         rm -f "$R/pid" "$R/apikey"
         [ -e "$R/state" ] && na_put "$R/state" off
+        [ -x "$LIB/ppmdns" ] && "$LIB/ppmdns" follow </dev/null >/dev/null 2>>"$ERR" || :
         return 0
     fi
     na_now_ms; t0=$NOW_MS
@@ -266,6 +268,7 @@ cmd_stop() {
     esac
     rm -f "$R/pid" "$R/apikey" "$R/screen" "$R/scanning"
     na_put "$R/state" off
+    [ -x "$LIB/ppmdns" ] && "$LIB/ppmdns" follow </dev/null >/dev/null 2>>"$ERR" || :
     na_now_ms
     na_log "$LOG" "stop why=$why ms=$(( NOW_MS - t0 )) asked=$asked killed=$KILLED"
 }

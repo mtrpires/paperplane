@@ -1,7 +1,7 @@
 {
   "format": 2,
-  "version": "0.1.103",
-  "update_stable": "https://github.com/PaperPlaneOS/paperplane/releases/latest/download/paperplane.index",
-  "update_beta": "https://paperplaneos.github.io/updates/beta.index",
-  "update_files": "https://github.com/PaperPlaneOS/paperplane/releases/download/"
+  "version": "0.1.104",
+  "update_stable": "https://github.com/mtrpires/PaperJetOS/releases/latest/download/paperplane.index",
+  "update_beta": "https://github.com/mtrpires/PaperJetOS/releases/download/beta/paperplane.index",
+  "update_files": "https://github.com/mtrpires/PaperJetOS/releases/download/"
 }

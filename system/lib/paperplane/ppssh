@@ -212,6 +212,7 @@ cmd_start() {
         return 1
     fi
     put "$R/state" on
+    [ -x "$LIB/ppmdns" ] && "$LIB/ppmdns" follow </dev/null >/dev/null 2>>"$ERR" || :
     now_ms
     slog "start port=$PORT pid=$! ms=$(( NOW_MS - t0 )) keys=$([ -s "$HOME_DIR/.ssh/authorized_keys" ] && echo yes || echo no)"
     return 0
@@ -224,6 +225,7 @@ cmd_stop() {
     if [ -z "$PID" ]; then
         rm -f "$R/pid"
         [ -e "$R/state" ] && put "$R/state" off
+        [ -x "$LIB/ppmdns" ] && "$LIB/ppmdns" follow </dev/null >/dev/null 2>>"$ERR" || :
         return 0
     fi
     now_ms; t0=$NOW_MS
@@ -246,6 +248,7 @@ cmd_stop() {
     if [ "$CALLER" = 0 ]; then
         rm -f "$R/pid" "$R/dropbear.pid"
         put "$R/state" off
+        [ -x "$LIB/ppmdns" ] && "$LIB/ppmdns" follow </dev/null >/dev/null 2>>"$ERR" || :
     fi
     now_ms
     slog "stop why=$why ms=$(( NOW_MS - t0 )) killed=$killed from_session=$CALLER"

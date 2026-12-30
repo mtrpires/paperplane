@@ -1,0 +1,32 @@
+Origin: DavPSP (djparentx, GPL-2.0-or-later), DavPSP commit 5d8b820, Common/GPU/Vulkan/VulkanContext.cpp.
+Subject: [PATCH] Vulkan: cap VMA preferred block size to 32 MiB on small heaps
+
+On 1 GiB devices (such as RK3326/Mali-G31), VMA treats the unified memory heap
+as a small heap (<= 1 GiB) and allocates heapSize / 8 (~128 MiB) blocks, which
+can cause multi-frame kernel allocation stalls and memory fragmentation. Set
+preferredLargeHeapBlockSize to 32 MiB and honor it as an upper cap in
+VmaAllocator_T::CalcPreferredBlockSize() for small heaps as well.
+--- a/Common/GPU/Vulkan/VulkanContext.cpp
++++ b/Common/GPU/Vulkan/VulkanContext.cpp
+@@ -972,6 +972,7 @@
+ 	allocatorInfo.physicalDevice = physical_devices_[physical_device_];
+ 	allocatorInfo.device = device_;
+ 	allocatorInfo.instance = instance_;
++	allocatorInfo.preferredLargeHeapBlockSize = 32 * 1024 * 1024;
+ 	VkResult result = vmaCreateAllocator(&allocatorInfo, &allocator_);
+ 	_assert_(result == VK_SUCCESS);
+ 	_assert_(allocator_ != VK_NULL_HANDLE);
+--- a/ext/vma/vk_mem_alloc.h
++++ b/ext/vma/vk_mem_alloc.h
+@@ -13864,7 +13864,10 @@
+     const uint32_t heapIndex = MemoryTypeIndexToHeapIndex(memTypeIndex);
+     const VkDeviceSize heapSize = m_MemProps.memoryHeaps[heapIndex].size;
+     const bool isSmallHeap = heapSize <= VMA_SMALL_HEAP_MAX_SIZE;
+-    return VmaAlignUp(isSmallHeap ? (heapSize / 8) : m_PreferredLargeHeapBlockSize, (VkDeviceSize)32);
++    VkDeviceSize blockSize = isSmallHeap ? (heapSize / 8) : m_PreferredLargeHeapBlockSize;
++    if (m_PreferredLargeHeapBlockSize > 0 && blockSize > m_PreferredLargeHeapBlockSize)
++        blockSize = m_PreferredLargeHeapBlockSize;
++    return VmaAlignUp(blockSize, (VkDeviceSize)32);
+ }
+ 
+ VkResult VmaAllocator_T::AllocateMemoryOfType(

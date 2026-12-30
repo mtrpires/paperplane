@@ -134,6 +134,66 @@
       "file": "packages/mesa/patches/0003-panvk-wsi-display-drm-primary.patch",
       "sha256": "78930755a1c03aabafdba7d7b571086eb58bb6e2fc6dec768fa528557387e4b2",
       "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0004-libpan-share-index-search-across-threads.patch",
+      "sha256": "3ede529d72efd9519ddbfe97a38dd8a2fe3b38bd7eafd66b699c17ccfd4a5e0c",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0005-panvk-jm-size-index-search-from-draw-count.patch",
+      "sha256": "389e868ff30fbfc6f557303ed6d12cb0ad53dd08f81cc99b57d9f33a740665b8",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0006-libpan-skip-draw-when-index-range-is-empty.patch",
+      "sha256": "8fcd2e4ebf8f094d013c51e6d28dd8551229e5eba3ba9814727c0923478cea36",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0007-panvk-jm-track-draw-prep-dependencies.patch",
+      "sha256": "81cb246b15285213d284c83c3a5790baea090661431607f1625e7c83e38cebd6",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0008-panvk-jm-copy-vs-image-descriptors-every-draw.patch",
+      "sha256": "b33f733caac408e1d2e6796ca9481ac7f657db3c05f152b49075d0d9cab29dc8",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0009-panvk-jm-reset-poly-heap-per-batch.patch",
+      "sha256": "4cbe4995ca7211641c204244f3aec93c43f38caf70655011254bc2ff78a3b88b",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0010-panvk-jm-batch-indexed-draw-search-and-patch.patch",
+      "sha256": "d7b81793dad7bb519c818a309d37566e1fe4943b44b70e4689f78a880643f080",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0011-panvk-bifrost-copy-descriptors-on-cpu.patch",
+      "sha256": "010738494f3084683a2b9e7f3a7b0cc70bab44318908874948c4440b8ec6f866",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0012-panvk-skip-unwanted-interleaved-zs-store.patch",
+      "sha256": "4ae2692614583fbabcc51e7641390a310e138a59e161a9b1bce1174a18d40dd6",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0013-panvk-lower-single-sampled-fragment-shaders.patch",
+      "sha256": "3f89b08c03cd5e9b856a7ad6e1d17e5e67c47d498bbcb875fe4c03905af0ec21",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0014-panvk-separate-pandecode-priv-bo-mapping.patch",
+      "sha256": "66c0702c477fee29d4b3759f613cdcdf1e4bee329d96c60b94578d913183cefc",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
+    },
+    {
+      "file": "packages/mesa/patches/0015-panvk-jm-fix-vs-copy-desc-attrib-offset.patch",
+      "sha256": "358c68a8c7f6ccd043bf7ab873f18fc4316f0dfb1a13fb24cced863b3d087974",
+      "applied": "exactly (no offset, no fuzz), before stage 1; logs/patches.txt"
     }
   ],
   "host_tools_sha256": [

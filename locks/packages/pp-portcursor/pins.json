@@ -1,0 +1,15 @@
+{
+ "format": 1,
+ "of": "packages/pp-portcursor/pins.json",
+ "comment": "The expected outputs of packages/pp-portcursor/pins.json's builds (tools/locks.py).",
+ "locked": {
+  "outputs": {
+   "rk3326": {
+    "libpp-portcursor.so": {
+     "sha256": "ea5ddd6c578357c6983b3e618aaf32b562992624894ecef45b560373d71138d8",
+     "bytes": 67488
+    }
+   }
+  }
+ }
+}

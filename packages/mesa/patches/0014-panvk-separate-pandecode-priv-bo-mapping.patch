@@ -1,0 +1,56 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk: give pandecode its own mapping of internal BOs
+
+Create a second mapping for dev->debug.decode_ctx on internal BOs (excluding
+NO_MMAP BOs) so pandecode's memory protection cannot change the permissions of
+the driver's writable mapping. Hand NULL on mmap failure and unmap on destroy
+after pandecode_inject_free().
+--- a/src/panfrost/vulkan/panvk_priv_bo.c
++++ b/src/panfrost/vulkan/panvk_priv_bo.c
+@@ -84,10 +84,19 @@
+                                 pan_kmod_bo_size(priv_bo->bo),
+                                 VK_DEVICE_ADDRESS_BINDING_TYPE_BIND_EXT);
+ 
+-   if (dev->debug.decode_ctx) {
++   if (dev->debug.decode_ctx && !(flags & PAN_KMOD_BO_FLAG_NO_MMAP)) {
++      void *cpu =
++         pan_kmod_bo_mmap(bo, PROT_READ | PROT_WRITE, MAP_SHARED, NULL);
++      if (cpu != MAP_FAILED) {
++         priv_bo->debug.host_mapping = cpu;
++      } else {
++         vk_logw(VK_LOG_OBJS(&dev->vk.base),
++                 "failed to map priv_bo for pandecode.\n");
++      }
++
+       pandecode_inject_mmap(dev->debug.decode_ctx, priv_bo->addr.dev,
+-                            priv_bo->addr.host, pan_kmod_bo_size(priv_bo->bo),
+-                            NULL);
++                            priv_bo->debug.host_mapping,
++                            pan_kmod_bo_size(priv_bo->bo), NULL);
+    }
+ 
+    p_atomic_set(&priv_bo->refcnt, 1);
+@@ -145,6 +154,11 @@
+       pandecode_inject_free(dev->debug.decode_ctx, priv_bo->addr.dev,
+                             pan_kmod_bo_size(priv_bo->bo));
+    }
++   if (priv_bo->debug.host_mapping) {
++      ASSERTED int ret = os_munmap(priv_bo->debug.host_mapping,
++                                   pan_kmod_bo_size(priv_bo->bo));
++      assert(!ret);
++   }
+ 
+    struct pan_kmod_vm_op op = {
+       .type = PAN_KMOD_VM_OP_TYPE_UNMAP,
+--- a/src/panfrost/vulkan/panvk_priv_bo.h
++++ b/src/panfrost/vulkan/panvk_priv_bo.h
+@@ -23,6 +23,9 @@
+       uint64_t dev;
+       void *host;
+    } addr;
++   struct {
++      void *host_mapping;
++   } debug;
+ };
+ 
+ VkResult panvk_priv_bo_create(struct panvk_device *dev, uint64_t size,

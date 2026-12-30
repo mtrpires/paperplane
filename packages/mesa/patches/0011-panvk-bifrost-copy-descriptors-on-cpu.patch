@@ -1,0 +1,135 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk/bifrost: copy UBO, texture, and sampler descriptors on CPU
+
+On Bifrost JM, bound descriptors (including inline uniform blocks whose buffer
+descriptor is immutable after allocation) can be copied into the freshly
+allocated command-buffer tables on the CPU at record time, avoiding a compute
+job per dirty shader. Image/texel descriptors remain on the GPU images-only copy
+path, and sets lacking a CPU mapping fall back to the full GPU copy.
+--- a/src/panfrost/vulkan/bifrost/panvk_vX_meta_desc_copy.c
++++ b/src/panfrost/vulkan/bifrost/panvk_vX_meta_desc_copy.c
+@@ -405,6 +405,15 @@
+    const uint32_t img_count =
+       desc_info->others.count[PANVK_BIFROST_DESC_TABLE_IMG];
+ 
++   if (!images_only && shader_desc_state->cpu_copied) {
++      if (!img_count) {
++         if (cmdbuf->cur_batch)
++            cmdbuf->cur_batch->jobs_saved++;
++         return VK_SUCCESS;
++      }
++      images_only = true;
++   }
++
+    if (images_only) {
+       if (!img_count)
+          return VK_SUCCESS;
+--- a/src/panfrost/vulkan/panvk_cmd_desc_state.h
++++ b/src/panfrost/vulkan/panvk_cmd_desc_state.h
+@@ -32,6 +32,7 @@
+    uint64_t tables[PANVK_BIFROST_DESC_TABLE_COUNT];
+    uint64_t img_attrib_table;
+    uint64_t dyn_ssbos;
++   bool cpu_copied;
+ #else
+    struct {
+       uint64_t dev_addr;
+--- a/src/panfrost/vulkan/panvk_vX_cmd_desc_state.c
++++ b/src/panfrost/vulkan/panvk_vX_cmd_desc_state.c
+@@ -167,6 +167,68 @@
+    }
+ }
+ 
++static bool
++panvk_cmd_try_cpu_copy_descs(const struct panvk_descriptor_state *desc_state,
++                             const struct panvk_shader_desc_info *desc_info,
++                             void *const tables_cpu[PANVK_BIFROST_DESC_TABLE_COUNT])
++{
++   const uint32_t *counts = desc_info->others.count;
++   uint32_t total = 0;
++
++   for (uint32_t t = 0; t < PANVK_BIFROST_DESC_TABLE_COUNT; t++)
++      total += counts[t];
++
++   if (!total)
++      return true;
++
++   const uint32_t *map = panvk_priv_mem_host_addr(desc_info->others.map);
++   if (!map)
++      return false;
++
++   for (uint32_t t = 0; t < PANVK_BIFROST_DESC_TABLE_COUNT; t++) {
++      if (t != PANVK_BIFROST_DESC_TABLE_IMG && counts[t] && !tables_cpu[t])
++         return false;
++   }
++
++   for (uint32_t i = 0; i < total; i++) {
++      const uint32_t set_idx = COPY_DESC_HANDLE_EXTRACT_TABLE(map[i]);
++      if (set_idx < MAX_SETS && desc_state->sets[set_idx] &&
++          !desc_state->sets[set_idx]->descs.host)
++         return false;
++   }
++
++   for (uint32_t t = 0; t < PANVK_BIFROST_DESC_TABLE_COUNT; t++) {
++      const uint32_t count = counts[t];
++      if (t == PANVK_BIFROST_DESC_TABLE_IMG) {
++         map += count;
++         continue;
++      }
++      if (!count)
++         continue;
++
++      const uint32_t size =
++         t == PANVK_BIFROST_DESC_TABLE_UBO ? 8 : PANVK_DESCRIPTOR_SIZE;
++      uint8_t *dst = tables_cpu[t];
++
++      for (uint32_t i = 0; i < count; i++, map++, dst += size) {
++         const uint32_t set_idx = COPY_DESC_HANDLE_EXTRACT_TABLE(*map);
++         const uint32_t idx = COPY_DESC_HANDLE_EXTRACT_INDEX(*map);
++         const struct panvk_descriptor_set *set =
++            set_idx < MAX_SETS ? desc_state->sets[set_idx] : NULL;
++
++         if (set && idx < set->desc_count)
++            memcpy(dst,
++                   (const uint8_t *)set->descs.host +
++                      (size_t)idx * PANVK_DESCRIPTOR_SIZE,
++                   size);
++         else
++            memset(dst, 0, size);
++      }
++   }
++
++   return true;
++}
++
+ VkResult
+ panvk_per_arch(cmd_prepare_shader_desc_tables)(
+    struct panvk_cmd_buffer *cmdbuf,
+@@ -175,6 +237,9 @@
+    bool fill_image_table,
+    struct panvk_shader_desc_state *shader_desc_state)
+ {
++   void *tables_cpu[PANVK_BIFROST_DESC_TABLE_COUNT] = {0};
++   shader_desc_state->cpu_copied = false;
++
+    for (uint32_t i = 0; i < ARRAY_SIZE(desc_info->others.count); i++) {
+       uint32_t desc_count =
+          desc_info->others.count[i] +
+@@ -191,6 +256,7 @@
+          return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+ 
+       shader_desc_state->tables[i] = ptr.gpu;
++      tables_cpu[i] = ptr.cpu;
+ 
+       if (i == PANVK_BIFROST_DESC_TABLE_UBO)
+          panvk_cmd_fill_dyn_ubos(desc_state, desc_info, ptr.cpu, desc_count);
+@@ -205,6 +271,9 @@
+          shader_desc_state->img_attrib_table = ptr.gpu;
+       }
+    }
++
++   shader_desc_state->cpu_copied =
++      panvk_cmd_try_cpu_copy_descs(desc_state, desc_info, tables_cpu);
+ 
+    uint32_t tex_count =
+       desc_info->others.count[PANVK_BIFROST_DESC_TABLE_TEXTURE];

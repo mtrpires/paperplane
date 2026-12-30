@@ -1,0 +1,19 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk/jm: pass attribute buffer slot index to VS descriptor copy
+
+panvk_draw_prepare_vs_copy_desc_job() passed the byte offset
+num_vbs * pan_size(ATTRIBUTE_BUFFER) * 2 into attrib_buf_idx_offset, which
+panvk_vX_meta_desc_copy.c consumes as an ATTRIBUTE_BUFFER slot index (each
+vertex binding occupies 2 slots). Passing 32 instead of 2 for num_vbs=1 caused
+out-of-bounds descriptor reads and a VA 0x0 bus fault on VS storage images.
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
+@@ -1130,7 +1130,7 @@
+ 
+    VkResult result = panvk_per_arch(meta_get_copy_desc_job)(
+       cmdbuf, vs_desc_info, &cmdbuf->state.gfx.desc_state, vs_desc_state,
+-      num_vbs * pan_size(ATTRIBUTE_BUFFER) * 2, images_only, &ptr);
++      num_vbs * 2, images_only, &ptr);
+    if (result != VK_SUCCESS)
+       return result;
+ 

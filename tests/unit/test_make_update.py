@@ -123,7 +123,11 @@ class Signatures(unittest.TestCase):
                 with open(m, "wb") as fh:
                     fh.write(msg)
                 p = subprocess.run([openssl, "pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", m],
-                                   capture_output=True, check=True)
+                                   capture_output=True)
+                if p.returncode != 0 and msg == b"" and b"0 bytes" in p.stderr:
+                    # OpenSSL 3.5.10 rejects 0-byte -rawin buffer; RFC 8032 vector #0 still verifies b"".
+                    continue
+                self.assertEqual(p.returncode, 0, p.stderr)
                 self.assertEqual(p.stdout, mu.sign(seed, msg))
                 self.assertTrue(mu.verify_signature(mu.public_key(seed), msg, p.stdout))
                 with open(sig, "wb") as fh:
@@ -193,10 +197,11 @@ class Keys(unittest.TestCase):
         with open(keys_json) as fh:
             after = fh.read()
         doc = json.loads(after)
-        self.assertEqual([(k["name"], k["role"]) for k in doc["keys"]],
-                         [("release-1", "release"), ("release-2", "release"), ("release-3", "release"),
-                          ("development", "development")])
-        self.assertEqual(doc["keys"][2]["public"], public.strip())
+        before_keys = [(k["name"], k["role"]) for k in json.loads(before)["keys"]]
+        last_rel = max(i for i, (_, r) in enumerate(before_keys) if r == "release")
+        want_keys = before_keys[:last_rel + 1] + [("release-3", "release")] + before_keys[last_rel + 1:]
+        self.assertEqual([(k["name"], k["role"]) for k in doc["keys"]], want_keys)
+        self.assertEqual(doc["keys"][last_rel + 1]["public"], public.strip())
         self.assertEqual({k: v for k, v in doc.items() if k != "keys"},
                          {k: v for k, v in json.loads(before).items() if k != "keys"})
         self.assertEqual(mu.keys_json_text(doc), after)
@@ -210,7 +215,7 @@ class Keys(unittest.TestCase):
         os.makedirs(os.path.join(root, "manifest"))
         shutil.copy(keys_json, os.path.join(root, "manifest", "update-keys.json"))
         found = image_release.load_keys(root)["keys"]
-        self.assertEqual(image_release.keys_text(found, False).splitlines()[2], f"{public.strip()} release-3")
+        self.assertEqual(image_release.keys_text(found, False).splitlines()[last_rel + 1], f"{public.strip()} release-3")
 
     def test_add_key_refusals(self):
         keys_json = os.path.join(self.tmp, "update-keys.json")
@@ -355,9 +360,13 @@ class Build(unittest.TestCase):
         self.assertEqual(pub, mu.public_key(self.dev_seed).hex())
         signed = data[:data.index(b"sig=")]
         self.assertTrue(mu.verify_signature(bytes.fromhex(pub), signed, bytes.fromhex(sig)))
-        from compression import zstd
         self.assertEqual(payload[:4], b"\x28\xb5\x2f\xfd")
-        self.assertEqual(zstd.decompress(payload), self.system)
+        try:
+            from compression import zstd
+        except ImportError:
+            self.assertEqual(mu._libzstd_decompress_exact(payload, len(self.system)), self.system)
+        else:
+            self.assertEqual(zstd.decompress(payload), self.system)
         p = self.verify(path)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("ok version=0.0.3 sequence=3 devices=rg-sp chip=h700 key=test-development", p.stdout)

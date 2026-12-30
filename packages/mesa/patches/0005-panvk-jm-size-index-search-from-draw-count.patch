@@ -1,0 +1,78 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk/jm: size the index min/max search from the draw count
+
+CmdDrawIndexed() already knows indexCount, yet the JM draw path sized the
+min/max search workgroup count from the entire bound index buffer. Store the
+direct count in panvk_draw_data (0 for indirect draws) and dispatch
+ceil(min(count, buf_indices) / 65536) groups using 64-bit arithmetic before
+narrowing. Also return early before allocating or queuing jobs when the bound
+index buffer holds fewer than one index, avoiding packing 0 workgroups.
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
+@@ -80,6 +80,8 @@
+       uint64_t attribs;
+       uint64_t attrib_bufs;
+    } indirect_info;
++   /* Direct indexed draw count, or 0 when unknown (indirect draws). */
++   uint32_t index_count;
+ };
+ 
+ static bool
+@@ -1530,6 +1532,14 @@
+    uint64_t index_min_max_res_ptr = 0;
+    uint32_t job_before_indirect_helper = copy_desc_job_id;
+    if (draw->info.index.index_size) {
++      const uint64_t buf_indices =
++         draw->info.index.buffer_size / draw->info.index.index_size;
++      const uint64_t max_indices =
++         draw->index_count ? MIN2((uint64_t)draw->index_count, buf_indices)
++                           : buf_indices;
++
++      if (max_indices == 0)
++         return;
+       index_min_max_res_ptr =
+          panvk_cmd_alloc_dev_mem(
+             cmdbuf, desc,
+@@ -1566,10 +1576,9 @@
+                         0, copy_desc_job_id, &write_job, false);
+       util_dynarray_append(&batch->jobs, write_job.cpu);
+ 
+-      const uint32_t index_count =
+-         draw->info.index.buffer_size / draw->info.index.index_size;
+-      uint32_t wg_count = DIV_ROUND_UP(index_count, 65536);
+-      assert(wg_count <= 65536);
++      uint32_t wg_count =
++         (uint32_t)(max_indices / 65536 + (max_indices % 65536 != 0));
++      assert(wg_count >= 1 && wg_count <= 65536);
+ 
+       panlib_draw_index_minmax_search_helper_struct(
+          &precomp_ctx, panlib_1d_with_jm_deps(wg_count, 0, write_job_id),
+@@ -1775,7 +1784,9 @@
+ {
+    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+ 
+-   if (instanceCount == 0 || indexCount == 0)
++   if (instanceCount == 0 || indexCount == 0 ||
++       cmdbuf->state.gfx.ib.index_size == 0 ||
++       cmdbuf->state.gfx.ib.size < cmdbuf->state.gfx.ib.index_size)
+       return;
+ 
+    /* gl_BaseInstance is a signed integer, and it should expose the value of
+@@ -1804,6 +1815,7 @@
+          .indirect.stride = 0,
+          .prim = panvk_get_client_prim(cmdbuf),
+       },
++      .index_count = indexCount,
+    };
+ 
+    panvk_cmd_draw_indirect(cmdbuf, &draw);
+@@ -1849,7 +1861,8 @@
+     * indexCount. For indirect draws we need to add an additional check, under
+     * the assumption that if the index buffer is null, the draw must be empty.
+     */
+-   if (drawCount == 0 || cmdbuf->state.gfx.ib.size == 0)
++   if (drawCount == 0 || cmdbuf->state.gfx.ib.index_size == 0 ||
++       cmdbuf->state.gfx.ib.size < cmdbuf->state.gfx.ib.index_size)
+       return;
+ 
+    /* We cannot support arbitrary draw count on JM */

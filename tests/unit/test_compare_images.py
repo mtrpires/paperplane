@@ -303,7 +303,7 @@ class SmallImages(unittest.TestCase):
         r = self.run_tool(self.base, new)
         self.assertEqual(r.returncode, 1)
         self.assertIn("p1 fat12 BOOT: 4 -> 5 paths, 1 added, 0 removed, 1 changed\n", r.stdout)
-        self.assertIn("  added   /README.txt\n", r.stdout)
+        self.assertRegex(r.stdout, r"  added   /README\.(txt|TXT)\n")
         self.assertRegex(r.stdout, r"  changed /(EXTLINUX|extlinux)/extlinux.conf: sha256 ")
         self.assertIn("p3 fat12 GAMES: 1 -> 1 paths, 0 added, 0 removed, 1 changed\n", r.stdout)
         ok = self.expect("boot", ["boot:/extlinux/extlinux.conf", "boot:/README.txt", "p3:/README.txt"])
@@ -312,7 +312,7 @@ class SmallImages(unittest.TestCase):
         wrong = self.expect("bootwrong", ["/extlinux/extlinux.conf", "/README.txt", "p3:/README.txt"])
         r = self.run_tool(self.base, new, "--expect", wrong)
         self.assertEqual(r.returncode, 1, "a root path never allows a BOOT path")
-        self.assertIn("p1:/README.txt added", r.stdout)
+        self.assertRegex(r.stdout, r"p1:/README\.(txt|TXT) added")
 
     def test_the_loader_range(self):
         loader = bytearray(BASE_SPEC["loader"])

@@ -260,11 +260,20 @@ def load_inputs(*, bluetooth_on, device_dir, device_facts, frontend, frontend_di
 
     games_pins = games_lib.load_games_pins(pins, pins_file) if (games_on or wireless_on) else None
     games_in = None
+    vulkan_tools_in = {}
+    port_cursor_in = {}
     if games_on:
         games_in = {"libs": games_lib.load_games_libs(libs_dir or os.path.join(repo_root, games_pins["libs"]["default_dir"]),
                                                       games_pins, repo_root),
                     "mesa": games_lib.load_games_mesa(mesa_dir or os.path.join(repo_root, games_pins["mesa"]["default_dir"]),
                                                       games_pins)}
+        vt_spec = games_pins.get("vulkan_tools")
+        if vt_spec:
+            vt_chip = vt_spec.get("chip", "rk3326")
+            for name in vt_spec["outputs"]:
+                pin = {"package": vt_spec["package"], "chip": vt_chip, "output": name, **vt_spec["files"][name]}
+                blob = common.read_pinned(repo_root, pin, f"vulkan-tools: {name}")
+                vulkan_tools_in[name] = {"data": blob, "sha256": sha256_bytes(blob)}
     # Ports (the frontend's "ports": true): the Ports userland on top of games (PortMaster, plan option A).
     ports_on = bool(frontend and frontend.get("ports"))
     ports = ports_pins = None
@@ -273,10 +282,17 @@ def load_inputs(*, bluetooth_on, device_dir, device_facts, frontend, frontend_di
             raise BuildError("frontend.json asks for Ports: Ports need games on (--libs), for their libraries")
         ports_pins = ports_lib.load_ports_pins(pins, pins_file)
         ports = ports_lib.load_ports(ports_libs_dir, ports_build_dir, ports_pins, ports_extra_dir, pins_file, repo_root)
+        pc_spec = games_pins.get("port_cursor") if games_pins else None
+        if pc_spec:
+            pc_doc = common.locks.read(repo_root, pc_spec["pins_file"])
+            pc_chip = pc_spec.get("chip", "rk3326")
+            for name in pc_spec["outputs"]:
+                blob = common.read_pinned(repo_root, pc_doc["outputs"][pc_chip][name], f"pp-portcursor: {name}")
+                port_cursor_in[name] = {"data": blob, "sha256": sha256_bytes(blob)}
     elif ports_libs_dir or ports_build_dir or ports_extra_dir:
         raise BuildError("--ports-libs and --ports-build go with a frontend that asks for Ports (frontend.json ports)")
     # Wi-Fi: the device's record (by its bus), the chip's firmware, the tools; their modules below.
-    wireless = wifi_pins = firmware = wifi_tools = None
+    wireless = wifi_pins = firmware = wifi_tools = mdns_in = None
     firmware_manifest = wireless_lib.firmware_manifest(pins)
     if wireless_on:
         wireless = wireless_lib.load_record(device_dir, pins, firmware_manifest, required=True)
@@ -287,6 +303,11 @@ def load_inputs(*, bluetooth_on, device_dir, device_facts, frontend, frontend_di
                       for name in wireless_lib.WIFI_TOOL_NAMES}
         for name, tool in wifi_tools.items():
             tool["report"] = wireless_lib.check_static_program(tool["data"], f"wifi tools: {tool['path']}", kernels)
+        mdns_bin = ((pins.get("mdns") or {}).get("binaries") or {}).get("ppmdns")
+        if mdns_bin:
+            mdns_in = wireless_lib.read_static_tool("ppmdns", mdns_bin, pins_file, repo_root)
+            mdns_in["report"] = wireless_lib.check_static_program(
+                mdns_in["data"], f"/{wireless_lib.WIFI_TOOLS_DIR}/ppmdns", kernels)
     # The network services (Tailscale, Syncthing) with Wi-Fi: their programs; tun.ko below.
     netapps = netapps_pins = None
     if wireless_on:
@@ -363,8 +384,8 @@ def load_inputs(*, bluetooth_on, device_dir, device_facts, frontend, frontend_di
 
 
 def identify(*, boot_identity, bt_audio, bt_in, code, debian_copyrights, device_hashes, firmware, frontend, games_in, games_readme,
-             image_label, mod_trees, netapps, overlays, pins, ports, prefix, release, root_extras, wifi_tools, wireless,
-             **_):
+             image_label, mdns_in, mod_trees, netapps, overlays, pins, port_cursor_in, ports, prefix, release, root_extras,
+             vulkan_tools_in, wifi_tools, wireless, **_):
     """The build id (the identity: pins, device files, frontend, games readme, code, system/'s optional parts, the
     release facts, the games root, Ports, the module trees, Wi-Fi, Bluetooth, the Debian copyright files and the boot
     module's own (boot_identity); with system/, the device overlay and the frontend's overlay) and the image's names:
@@ -383,6 +404,10 @@ def identify(*, boot_identity, bt_audio, bt_in, code, debian_copyrights, device_
     if games_in:
         identity["games"] = {k: {r: i.get("link") or sha256_bytes(i["data"]) for r, i in games_in[k]["files"].items()}
                              for k in ("libs", "mesa")}
+    if vulkan_tools_in:
+        identity["vulkan_tools"] = {name: item["sha256"] for name, item in sorted(vulkan_tools_in.items())}
+    if port_cursor_in:
+        identity["port_cursor"] = {name: item["sha256"] for name, item in sorted(port_cursor_in.items())}
     if ports:
         identity["ports"] = {s: {r: i.get("link") or sha256_bytes(i["data"]) for r, i in ports[s]["files"].items()}
                              for s in ("libs", "build", "extra") if s in ports}
@@ -394,6 +419,8 @@ def identify(*, boot_identity, bt_audio, bt_in, code, debian_copyrights, device_
                                 "firmware": {r: i["sha256"] for r, i in firmware["files"].items()},
                                 "tools": {n: t["sha256"] for n, t in wifi_tools.items()},
                                 "sleep_hook": frontend is None or frontend.get("wifi_sleep_hook") is True}
+        if mdns_in:
+            identity["wireless"]["mdns"] = mdns_in["sha256"]
     if netapps:
         identity["netapps"] = {n: b["sha256"] for n, b in sorted(netapps.items())}
     if debian_copyrights:
@@ -432,8 +459,9 @@ def stage_base(*, device_overlay, frontend, frontend_dir, frontend_overlay, over
 
 
 def stage_root(*, applets, bb_boot, bt_audio, bt_in, debian_copyrights, device_facts, firmware, frontend, frontend_static,
-               game_dirs, games_in, games_readme, kernels, layout, mod_trees, netapps, pins, pins_file, ports,
-               ports_shared, release, repo_root, stage, warnings, wifi_parameters, wifi_pins, wifi_tools, wireless, **_):
+               game_dirs, games_in, games_readme, kernels, layout, mdns_in, mod_trees, netapps, pins, pins_file,
+               port_cursor_in, ports, ports_shared, release, repo_root, stage, vulkan_tools_in, warnings, wifi_parameters,
+               wifi_pins, wifi_tools, wireless, **_):
     """The rest of the root, after the boot module's own files: the device facts, busybox-boot, the games root
     (libraries, Mesa, module trees), Wi-Fi, Bluetooth, Ports, the Debian packages' copyright files, the GAMES skeleton
     and its layout, the boot control and update tools, the release and update keys files (release.stage), the name
@@ -445,22 +473,15 @@ def stage_root(*, applets, bb_boot, bt_audio, bt_in, debian_copyrights, device_f
     games_staged = games_lib.stage_games(stage, games_in and games_in["libs"], games_in and games_in["mesa"],
                                          mod_trees) if (games_in or mod_trees) else None
     vulkan_tools_progs = ()
-    vt_spec = (pins.get("games") or {}).get("vulkan_tools") if games_in else None
-    if vt_spec:
-        import pkg as pkg_mod
-        vt_target = f"{vt_spec['package']}:{vt_spec.get('chip', 'rk3326')}"
+    if vulkan_tools_in:
         progs = []
         os.makedirs(os.path.join(stage, "usr", "bin"), exist_ok=True)
-        for name in vt_spec["outputs"]:
-            pin = vt_spec["files"][name]
-            src = pkg_mod.path(vt_target, name, repo_root)
-            with open(src, "rb") as fh:
-                blob = fh.read()
-            if sha256_bytes(blob) != pin["sha256"] or len(blob) != pin["bytes"]:
-                raise BuildError(f"vulkan-tools: {name} does not match its lock")
+        for name, item in sorted(vulkan_tools_in.items()):
             dst = os.path.join(stage, "usr", "bin", name)
+            if os.path.lexists(dst):
+                raise BuildError(f"/usr/bin/{name} is already on the root: only the builder writes it")
             with open(dst, "wb") as fh:
-                fh.write(blob)
+                fh.write(item["data"])
             os.chmod(dst, 0o755)
             progs.append(f"usr/bin/{name}")
         vulkan_tools_progs = tuple(progs)
@@ -474,6 +495,14 @@ def stage_root(*, applets, bb_boot, bt_audio, bt_in, debian_copyrights, device_f
         wireless_report["tool_checks"] = {f"/{wireless_lib.WIFI_TOOLS_DIR}/{n}": t["report"]
                                           for n, t in wifi_tools.items()}
         wireless_report["module_parameters"] = wifi_parameters
+        if mdns_in:
+            mdns_dst = os.path.join(stage, wireless_lib.WIFI_TOOLS_DIR, "ppmdns")
+            if os.path.lexists(mdns_dst):
+                raise BuildError(f"/{wireless_lib.WIFI_TOOLS_DIR}/ppmdns is already on the root: only the builder writes it")
+            with open(mdns_dst, "wb") as fh:
+                fh.write(mdns_in["data"])
+            os.chmod(mdns_dst, 0o755)
+            wireless_report["tool_checks"][f"/{wireless_lib.WIFI_TOOLS_DIR}/ppmdns"] = mdns_in["report"]
     bt_report = bt_lib.stage_bluetooth(stage, bt_in, wireless["record"], mod_trees) if bt_in else None
     netapps_report = netapps_lib.stage_netapps(stage, netapps, mod_trees) if netapps else None
     # Bluetooth audio's files; a library the Ports set has too (the same bytes) is the Ports stage's.
@@ -481,6 +510,15 @@ def stage_root(*, applets, bb_boot, bt_audio, bt_in, debian_copyrights, device_f
     # The device's gamepad for SDL (ports_lib.GAMEPAD_DB), where the Ports' SDL is.
     gamepad = ports_lib.gamepad_line(device_facts["data"]["data"]["input"], device_facts["source"]) if ports else None
     ports_staged = ports_lib.stage_ports(stage, ports, applets, bool(wireless), ports_shared, gamepad) if ports else None
+    if port_cursor_in:
+        os.makedirs(os.path.join(stage, *ports_lib.PORTS_ONLY_LIB_DIR.split("/")), exist_ok=True)
+        for name, item in sorted(port_cursor_in.items()):
+            dst = os.path.join(stage, *ports_lib.PORTS_ONLY_LIB_DIR.split("/"), name)
+            if os.path.lexists(dst):
+                raise BuildError(f"/{ports_lib.PORTS_ONLY_LIB_DIR}/{name} is already on the root: only the builder writes it")
+            with open(dst, "wb") as fh:
+                fh.write(item["data"])
+            os.chmod(dst, 0o644)
     copyrights_report = licences_lib.stage_debian_copyrights(stage, debian_copyrights) if debian_copyrights else None
     games_report = common.stage_games_setup(stage, pins, repo_root, games_readme, game_dirs, layout)
     boot_control_report = common.stage_boot_control(stage, pins, repo_root)

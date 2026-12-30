@@ -1,0 +1,52 @@
+Origin: ours (PaperPlane).
+Subject: [PATCH] panvk: lower single-sampled fragment shaders before IO assignment
+
+When rasterization samples are statically fixed to 1, centroid qualifiers are
+equivalent to pixel-center interpolation and block Bifrost message preloading.
+Run nir_lower_single_sampled() with lower_sample_mask_in=false on statically
+single-sampled fragment shaders and include that flag in panvk_hash_state().
+--- a/src/panfrost/vulkan/panvk_vX_shader.c
++++ b/src/panfrost/vulkan/panvk_vX_shader.c
+@@ -513,6 +513,15 @@
+    pan_preprocess_nir(nir, PAN_ARCH);
+ }
+ 
++static bool
++panvk_is_single_sampled(const struct vk_graphics_pipeline_state *state)
++{
++   return state && state->ms &&
++          !BITSET_TEST(state->dynamic,
++                       MESA_VK_DYNAMIC_MS_RASTERIZATION_SAMPLES) &&
++          state->ms->rasterization_samples == 1;
++}
++
+ static void
+ panvk_hash_state(struct vk_physical_device *device,
+                  const struct vk_graphics_pipeline_state *state,
+@@ -537,6 +546,12 @@
+ 
+       if (state->ial)
+          _mesa_blake3_update(&blake3_ctx, state->ial, sizeof(*state->ial));
++   }
++
++   if (stages & VK_SHADER_STAGE_FRAGMENT_BIT) {
++      bool single_sampled = panvk_is_single_sampled(state);
++      _mesa_blake3_update(&blake3_ctx, &single_sampled,
++                          sizeof(single_sampled));
+    }
+ 
+    _mesa_blake3_final(&blake3_ctx, blake3_out);
+@@ -1540,6 +1555,13 @@
+                &variant->fs.tile_image_z_read,
+                &variant->fs.tile_image_s_read);
+ 
++      if (panvk_is_single_sampled(state)) {
++         const nir_lower_single_sampled_options opts = {
++            .lower_sample_mask_in = false,
++         };
++         NIR_PASS(_, nir, nir_lower_single_sampled, &opts);
++      }
++
+       /* Lower input intrinsics for fragment shaders early to get the max
+        * number of varying loads, as this number is required during descriptor
+        * lowering for v9+.

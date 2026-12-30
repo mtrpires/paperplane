@@ -1,0 +1,14 @@
+{
+  "comment": "ppmdns, PaperJetOS RFC 6762 IPv4 mDNS responder advertising paperjet.local when SSH or Syncthing is active.",
+  "format": 1,
+  "name": "ppmdns",
+  "version": "1",
+  "licence": "GPL-3.0-or-later",
+  "build": {
+    "sdk": "musl",
+    "script": "packages/ppmdns/build.sh",
+    "inputs": ["packages/ppmdns/ppmdns.c"],
+    "outputs": ["ppmdns"],
+    "toolchain": "Alpine 3.20 gcc 13.2.1_git20240309-r1, musl-dev 1.2.5-r4, binutils 2.42-r1 (sdk/musl)"
+  }
+}

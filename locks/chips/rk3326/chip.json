@@ -151,6 +151,14 @@
     }
    }
   },
+  "mdns": {
+   "binaries": {
+    "ppmdns": {
+     "sha256": "c27ef5ac16393185fe07a941a8bec8d67dcce1054fbb8f3249da32a1a91cda66",
+     "bytes": 66520
+    }
+   }
+  },
   "games_setup": {
    "binaries": {
     "ppgrow": {

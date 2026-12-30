@@ -520,11 +520,19 @@ class Installer(Card):
 
     def test_window_over_the_decoders_limit(self):
         # a frame without its content size keeps the window it was made with: one step over ppupdate's limit
-        from compression import zstd
-        p = zstd.CompressionParameter
-        c = zstd.ZstdCompressor(options={p.compression_level: 3, p.window_log: make_update.DEVICE_WINDOW_LOG_MAX + 1,
-                                         p.checksum_flag: 1, p.content_size_flag: 0})
-        payload = c.compress(self.system) + c.flush(zstd.ZstdCompressor.FLUSH_FRAME)
+        try:
+            from compression import zstd
+        except ImportError:
+            payload = subprocess.run(
+                ["zstd", "-3", f"--long={make_update.DEVICE_WINDOW_LOG_MAX + 1}",
+                 "--no-content-size", "--check", "--no-progress", "-c"],
+                input=self.system, capture_output=True, check=True,
+            ).stdout
+        else:
+            p = zstd.CompressionParameter
+            c = zstd.ZstdCompressor(options={p.compression_level: 3, p.window_log: make_update.DEVICE_WINDOW_LOG_MAX + 1,
+                                             p.checksum_flag: 1, p.content_size_flag: 0})
+            payload = c.compress(self.system) + c.flush(zstd.ZstdCompressor.FLUSH_FRAME)
         self.assertEqual(make_update.frame_window(payload), 1 << (make_update.DEVICE_WINDOW_LOG_MAX + 1))
         path = self.put("a.update", update_file(self.seed, self.system, payload=payload))
         before = self.snapshot()

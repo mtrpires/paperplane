@@ -21,7 +21,7 @@ import locks  # noqa: E402  (tools/locks.py: a pins file with its lock)
 import pkg  # noqa: E402
 
 # Every package the images take from the build cache, and its outputs.
-BUILT = {"ppsntp": ["ppsntp"], "ppgrow": ["ppgrow"], "ppbootctl": ["ppbootctl"], "ppupdate": ["ppupdate"],
+BUILT = {"ppsntp": ["ppsntp"], "ppmdns": ["ppmdns"], "ppgrow": ["ppgrow"], "ppbootctl": ["ppbootctl"], "ppupdate": ["ppupdate"],
          "ppxferd": ["ppxferd"], "dropbear": ["dropbear", "dbclient-test"],
          "openssh-sftp": ["sftp-server"], "dosfstools": ["fsck.fat"], "busybox": ["busybox-boot", ".config"],
          "wpa-supplicant": ["wpa_supplicant", "wpa_cli"],
@@ -41,8 +41,8 @@ CORES = {"libretro-gpsp": "gpsp_libretro.so", "libretro-gambatte": "gambatte_lib
          "libretro-ppsspp": "ppsspp_libretro.so",
          "libretro-mame2003-plus": "mame2003_plus_libretro.so", "libretro-fbneo-neogeo": "fbneo_neogeo_libretro.so"}
 # Local cores and tools built and locked for rk3326 only (this fork's console).
-RK3326_ONLY = {"libretro-mame2003-plus", "libretro-fbneo-neogeo", "vulkan-tools"}
-RK3326_TOOLS = {"vulkan-tools": ["vulkaninfo", "vkcube"]}
+RK3326_ONLY = {"libretro-mame2003-plus", "libretro-fbneo-neogeo", "vulkan-tools", "pp-portcursor"}
+RK3326_TOOLS = {"vulkan-tools": ["vulkaninfo", "vkcube"], "pp-portcursor": ["libpp-portcursor.so"]}
 # PPSSPP's package also gives the files for RetroArch's system folder (packages/libretro/pins.json system_files);
 # standalone PPSSPP is a package of its own (packages/ppsspp-standalone/pins.json).
 PER_CHIP = {"retroarch": ["retroarch"], **{name: [out] for name, out in CORES.items()},
